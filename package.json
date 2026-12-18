@@ -1,0 +1,1 @@
+{ "name": "see-iu-curriculum-planner", "version": "1.0.0", "private": true, "description": "SEE-IU Curriculum Planner (Handbook 2024) with Vercel KV cloud sync", "dependencies": { "@vercel/kv": "^2.0.0" } }

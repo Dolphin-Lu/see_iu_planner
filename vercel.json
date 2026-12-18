@@ -1,0 +1,1 @@
+{ "rewrites": [ { "source": "/", "destination": "/see_iu_curriculum_planner.html" }, { "source": "/api/(.*)", "destination": "/api/$1" } ] }

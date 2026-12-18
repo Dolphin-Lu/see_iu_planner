@@ -1,0 +1,1 @@
+{ "studentId": "EEACIU24001", "major": "CEA", "english": "AE1", "statusMap": { "CEA": { "MA001IU": "passed", "PH013IU": "passed", "EN007IU": "passed", "EN008IU": "failed", "EEAC001IU": "passed", "EE050IU": "passed", "PT001IU": "passed" }, "ET": {} }, "electives": { "CEA": { "XX---IU": "IT069IU", "EEAC-E1": "EEAC015IU" }, "ET": {} }, "updatedAt": "2026-12-18T11:42:00.000Z" }

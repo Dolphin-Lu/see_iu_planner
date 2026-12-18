@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SEE-IU Curriculum Planner (Handbook 2024)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            iu: {
+              navy: '#0f172a',
+              blue: '#1e3a8a',
+              indigo: '#312e81',
+              accent: '#2563eb',
+              maroon: '#7f1d1d'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.55); backdrop-filter: blur(4px); }
+    .course-card { transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    .course-card:hover { transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04); }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Top Navigation / Header -->
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-blue-900 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
+              SEE-IU Curriculum Planner
+              <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/30 border border-blue-400/30 text-blue-200">Handbook 2024</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-300">Khoa Kỹ thuật Điện - Điện tử | ĐH Quốc tế – ĐHQG TP.HCM</p>
+          </div>
+        </div>
+
+        <!-- Controls: Student ID + Major + English Level -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="relative flex-1 sm:flex-none">
+            <label for="studentIdInput" class="sr-only">Mã sinh viên</label>
+            <input
+              id="studentIdInput"
+              type="text"
+              placeholder="Nhập MSSV (vd: EEACIU24001)"
+              class="w-full sm:w-56 pl-9 pr-3 py-2 text-sm rounded-xl bg-white/10 border border-white/20 text-white placeholder-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white/15 uppercase"
+            />
+            <svg class="w-4 h-4 text-slate-300 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+            </svg>
+          </div>
+
+          <select id="majorSelect" class="py-2 px-3 text-sm rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            <option value="CEA" class="text-slate-900">CEA – Tự động hóa</option>
+            <option value="ET" class="text-slate-900">ET – Điện tử - Viễn thông</option>
+          </select>
+
+          <select id="cohortSelect" class="py-2 px-3 text-sm rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            <option value="K25" class="text-slate-900">Khóa K25</option>
+            <option value="K24" class="text-slate-900" selected>Khóa K24 (2024)</option>
+            <option value="K23" class="text-slate-900">Khóa K23</option>
+            <option value="K22" class="text-slate-900">Khóa K22</option>
+            <option value="K21" class="text-slate-900">Khóa K21</option>
+          </select>
+
+          <select id="englishSelect" class="py-2 px-3 text-sm rounded-xl bg-white/10 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-blue-400 cursor-pointer">
+            <option value="AE1" class="text-slate-900">English: AE1 (IELTS ≥ 5.5)</option>
+            <option value="IE2" class="text-slate-900">English: IE2 (IELTS 5.0)</option>
+            <option value="IE1" class="text-slate-900">English: IE1 (IELTS 4.5)</option>
+            <option value="IE0" class="text-slate-900">English: IE0 (IELTS ≤ 4.0)</option>
+          </select>
+
+          <button id="cloudSaveBtn" class="py-2 px-3 text-xs font-semibold rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white transition flex items-center gap-1.5 shadow-sm" title="Lưu dữ liệu lên Vercel Cloud theo MSSV">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            Lưu Cloud
+          </button>
+          <button id="authOpenBtn" class="py-2 px-3 text-xs font-semibold rounded-xl bg-blue-500/80 hover:bg-blue-500 text-white transition flex items-center gap-1.5 shadow-sm">
+            Đăng nhập / ĐK
+          </button>
+          <button id="adminOpenBtn" class="py-2 px-2.5 text-xs font-semibold rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white transition" title="Quản trị (Admin)">
+            Admin
+          </button>
+        </div>
+      </div>
+
+      <!-- Auto-detect banner -->
+      <div id="detectBanner" class="hidden mt-3 text-xs bg-emerald-500/20 border border-emerald-400/30 text-emerald-100 rounded-lg px-3 py-1.5 flex items-center gap-2">
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+        <span id="detectBannerText"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- English Track Notice (if not AE1) -->
+    <div id="englishNotice" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 text-sm text-amber-900 flex items-start gap-3">
+      <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <div>
+        <strong class="font-semibold">Lưu ý lộ trình tiếng Anh (<span id="englishNoticeLevel"></span>):</strong>
+        Bản demo này hiển thị khung môn học chuẩn theo lộ trình <strong>AE1</strong>. Theo Handbook 2024, sinh viên đầu vào IE2/IE1/IE0 cần hoàn thành thêm các lớp Intensive English (không tính vào 152 tín chỉ tốt nghiệp) trước khi vào học chính khóa.
+      </div>
+    </div>
+
+    <!-- Summary Dashboard -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Completed Credits -->
+      <div class="bg-white rounded-2xl p-5 border border-emerald-200/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Tín chỉ tích lũy</span>
+          <span class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="statCompletedCredits" class="text-3xl font-extrabold text-emerald-700">0</span>
+          <span class="text-sm text-slate-500">/ 152 TC (<span id="statPercent">0</span>%)</span>
+        </div>
+        <div class="mt-2.5 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+          <div id="progressBar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Passed Courses -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Môn đã đậu (Passed)</span>
+          <span class="p-2 rounded-xl bg-teal-50 text-teal-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="statPassedCount" class="text-3xl font-extrabold text-teal-700">0</span>
+          <span class="text-sm text-slate-500">môn học</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Còn lại: <strong id="statRemainingCredits">152</strong> tín chỉ</p>
+      </div>
+
+      <!-- Failed Courses -->
+      <div class="bg-white rounded-2xl p-5 border border-rose-200/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-rose-700">Môn bị rớt (Failed)</span>
+          <span class="p-2 rounded-xl bg-rose-50 text-rose-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="statFailedCount" class="text-3xl font-extrabold text-rose-700">0</span>
+          <span class="text-sm text-slate-500">môn (<span id="statFailedCredits">0</span> TC học lại)</span>
+        </div>
+        <p class="mt-1 text-xs text-rose-600 font-medium" id="statFailedHint">Không có môn bị rớt</p>
+      </div>
+
+      <!-- Eligible Next Semester -->
+      <div class="bg-white rounded-2xl p-5 border border-blue-200/80 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-blue-700">Đủ điều kiện học</span>
+          <span class="p-2 rounded-xl bg-blue-50 text-blue-600">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="statEligible" class="text-3xl font-extrabold text-blue-700">0</span>
+          <span class="text-sm text-slate-500">môn học</span>
+        </div>
+        <p class="mt-1 text-xs text-slate-500">Đã học đủ môn tiên quyết (kể cả rớt)</p>
+      </div>
+    </section>
+
+    <!-- Retake Alert Banner -->
+    <div id="retakeBanner" class="hidden bg-rose-50 border border-rose-200 rounded-2xl p-4 text-sm text-rose-900">
+      <div class="flex items-start gap-3">
+        <svg class="w-5 h-5 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <div class="flex-1">
+          <h3 class="font-bold text-rose-800">Danh sách môn cần học lại (Retake)</h3>
+          <div id="retakeList" class="mt-2 flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Search, Filter & Quick Actions -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
+        <!-- Search -->
+        <div class="relative flex-1 max-w-md">
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Tìm theo mã môn hoặc tên môn (vd: EE088, Signals...)"
+            class="w-full pl-9 pr-4 py-2 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+          </svg>
+        </div>
+
+        <!-- Status Filters -->
+        <div class="flex flex-wrap items-center gap-1.5" id="filterGroup">
+          <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">Tất cả</button>
+          <button data-filter="passed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700">Đã đậu</button>
+          <button data-filter="failed" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-700">Bị rớt</button>
+          <button data-filter="eligible" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-700">Đủ ĐK học</button>
+          <button data-filter="locked" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">Chưa đủ ĐK</button>
+        </div>
+      </div>
+
+      <!-- Quick Action Buttons -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="checkYear1Btn" class="px-3 py-2 text-xs font-semibold rounded-xl border border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition">
+          Tick đậu Năm 1
+        </button>
+        <button id="resetProgressBtn" class="px-3 py-2 text-xs font-semibold rounded-xl border border-rose-200 text-rose-700 bg-rose-50 hover:bg-rose-100 transition">
+          Xóa toàn bộ trạng thái
+        </button>
+      </div>
+    </section>
+
+    <!-- Curriculum List (Semester-by-Semester) -->
+    <section id="curriculumContainer" class="space-y-6"></section>
+
+  </main>
+
+  <!-- Course Detail Modal -->
+  <div id="courseModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden animate-[fadeIn_0.15s_ease-out]">
+      <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white px-6 py-4 flex items-start justify-between gap-4">
+        <div>
+          <span id="modalCode" class="text-xs font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full bg-blue-500/30 border border-blue-400/30 text-blue-100"></span>
+          <h3 id="modalTitle" class="text-lg font-bold mt-1.5"></h3>
+          <p id="modalMeta" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button id="closeModalBtn" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-sm">
+        <div>
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Mô tả môn học (Handbook 2024)</h4>
+          <p id="modalDesc" class="text-slate-700 leading-relaxed"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-1.5">Môn tiên quyết (Prerequisites)</h4>
+            <div id="modalPrereq" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/60">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-amber-700 mb-1.5">Môn song hành (Co-requisites)</h4>
+            <div id="modalCoreq" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="bg-indigo-50/60 rounded-xl p-3 border border-indigo-100">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1.5">Mở khóa các môn tiếp theo (Rớt vẫn tính đã học)</h4>
+          <div id="modalUnlocks" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl" id="modalStatusToggle">
+            <button data-status="none" class="modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Chưa học</button>
+            <button data-status="passed" class="modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Đã đậu</button>
+            <button data-status="failed" class="modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition">Bị rớt</button>
+          </div>
+          <button id="modalCloseFooterBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-3 rounded-xl shadow-xl border border-white/10"></div>
+
+  <!-- Forgot Password OTP Modal -->
+  <div id="forgotModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">Đặt lại mật khẩu qua Email trường</h3>
+        <button id="closeForgotModalBtn" class="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-sm">
+        <p class="text-xs text-slate-600">
+          Hệ thống sẽ gửi mã OTP 6 số về email <strong>&lt;MSSV&gt;@student.hcmiu.edu.vn</strong>. Mã có hiệu lực trong 10 phút.
+        </p>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Mã số sinh viên (MSSV)</label>
+          <div class="flex gap-2">
+            <input id="forgotStudentId" type="text" placeholder="vd: EEACIU24001" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <button id="sendOtpBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shrink-0">Gửi mã OTP</button>
+          </div>
+        </div>
+        <div id="otpStep2" class="hidden space-y-3 pt-2 border-t border-slate-100">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã OTP (6 số trong email)</label>
+            <input id="forgotOtpInput" type="text" maxlength="6" placeholder="123456" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 tracking-widest font-bold focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu mới (tối thiểu 4 ký tự)</label>
+            <input id="forgotNewPwInput" type="password" placeholder="Nhập mật khẩu mới..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <button id="confirmResetBtn" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Xác nhận đổi mật khẩu</button>
+        </div>
+        <p id="forgotMsg" class="hidden text-xs font-medium"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Gate / Full-screen Login Screen -->
+  <div id="authModal" class="fixed inset-0 z-50 bg-gradient-to-br from-slate-900 via-indigo-950 to-blue-950 flex flex-col items-center justify-center p-4">
+    <div class="mb-6 text-center text-white">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mb-3 shadow-lg">
+        <svg class="w-8 h-8 text-blue-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-extrabold tracking-tight">SEE-IU Curriculum Planner</h1>
+      <p class="text-xs text-blue-200/80 mt-1">Khoa Kỹ thuật Điện - Điện tử | ĐH Quốc tế – ĐHQG TP.HCM</p>
+    </div>
+
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-white/20 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">Đăng nhập hệ thống Sinh viên</h3>
+        <button id="closeAuthModalBtn" class="hidden p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white" title="Đóng">✕</button>
+      </div>
+      <div class="p-6 space-y-4">
+        <div class="flex bg-slate-100 p-1 rounded-xl">
+          <button id="tabLoginBtn" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm">Đăng nhập</button>
+          <button id="tabRegisterBtn" class="flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600">Tự đăng ký</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mã số sinh viên (MSSV)</label>
+            <input id="authStudentId" type="text" placeholder="vd: EEACIU24001" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 uppercase focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu (tối thiểu 4 ký tự)</label>
+            <input id="authPassword" type="password" placeholder="Nhập mật khẩu..." class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="text-right">
+            <button id="forgotPwBtn" type="button" class="text-xs font-medium text-blue-600 hover:underline">Quên mật khẩu?</button>
+          </div>
+        </div>
+        <p id="authError" class="hidden text-xs text-rose-600 font-medium"></p>
+        <div class="flex items-center justify-between pt-2">
+          <button id="authLogoutBtn" class="hidden text-xs font-semibold text-rose-600 hover:underline">Đăng xuất</button>
+          <button id="authSubmitBtn" class="ml-auto px-6 py-2.5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Đăng nhập</button>
+        </div>
+      </div>
+    </div>
+    <p class="mt-5 text-xs text-slate-400">
+      Mỗi sinh viên có dữ liệu riêng biệt và được bảo mật bằng mật khẩu trên Cloud.
+      <button id="loginAdminLink" type="button" class="ml-1 text-blue-300 hover:text-white underline">Quản trị (Admin)</button>
+    </p>
+  </div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">Quản trị hệ thống (Admin)</h3>
+        <button id="closeAdminModalBtn" class="p-1 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">✕</button>
+      </div>
+      <div class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Mã Admin (ADMIN_SECRET)</label>
+          <div class="flex gap-2">
+            <input id="adminKeyInput" type="password" placeholder="Nhập mã Admin..." class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <button id="adminLoadStatsBtn" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white">Xem thống kê</button>
+          </div>
+        </div>
+        <div id="adminStatsBox" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">
+          <p><strong>Tổng số sinh viên đã đăng ký:</strong> <span id="adminTotalUsers">0</span></p>
+          <p id="adminUserList" class="text-slate-600 break-words"></p>
+        </div>
+        <div class="border-t border-slate-100 pt-3 space-y-2">
+          <h4 class="text-xs font-bold text-slate-700">Reset mật khẩu sinh viên quên</h4>
+          <input id="adminResetId" type="text" placeholder="MSSV cần reset (vd: EEACIU24001)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300 uppercase" />
+          <input id="adminResetPw" type="password" placeholder="Mật khẩu mới (>= 4 ký tự)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+          <button id="adminResetBtn" class="w-full py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Xác nhận Reset mật khẩu</button>
+        </div>
+        <p id="adminMsg" class="hidden text-xs font-medium"></p>
+      </div>
+    </div>
+  </div>
+
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>Dữ liệu trích xuất từ <strong>School of Electrical Engineering Student Handbook 2024</strong> (IU-VNU HCMC).</p>
+      <p>Tiến độ được lưu tự động trên trình duyệt (localStorage).</p>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. CURRICULUM DATA (Extracted from School of EE Student Handbook 2024)
+    // =========================================================================
+    const CURRICULUM = {
+      CEA: [
+        {
+          semester: "Năm 1 – Học kỳ 1 (Freshman - Sem 1)",
+          courses: [
+            { code: "MA001IU", name: "Calculus 1", credits: 4, prereq: [], coreq: [] },
+            { code: "PH013IU", name: "Physics 1 (Mechanics)", credits: 2, prereq: [], coreq: [] },
+            { code: "EN007IU", name: "Writing AE1", credits: 2, prereq: [], coreq: [] },
+            { code: "EN008IU", name: "Listening AE1", credits: 2, prereq: [], coreq: [] },
+            { code: "EEAC001IU", name: "Materials Science & Engineering", credits: 3, prereq: [], coreq: [] },
+            { code: "EE050IU", name: "Intro to Computer for Engineers", credits: 3, prereq: [], coreq: [] },
+            { code: "PT001IU", name: "Physical Training 1", credits: 0, nonCredit: true, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 1 – Học kỳ 2 (Freshman - Sem 2)",
+          courses: [
+            { code: "MA003IU", name: "Calculus 2", credits: 4, prereq: ["MA001IU"], coreq: [] },
+            { code: "PH014IU", name: "Physics 2 (Thermodynamics)", credits: 2, prereq: [], coreq: [] },
+            { code: "MA027IU", name: "Applied Linear Algebra", credits: 2, prereq: [], coreq: [] },
+            { code: "EN011IU", name: "Writing AE2", credits: 2, prereq: ["EN007IU"], coreq: [] },
+            { code: "EN012IU", name: "Speaking AE2", credits: 2, prereq: ["EN008IU"], coreq: [] },
+            { code: "EE049IU", name: "Introduction to EE", credits: 3, prereq: [], coreq: [] },
+            { code: "PE021IU", name: "General Laws", credits: 3, prereq: [], coreq: [] },
+            { code: "PT002IU", name: "Physical Training 2", credits: 0, nonCredit: true, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 2 – Học kỳ 1 (Sophomore - Sem 1)",
+          courses: [
+            { code: "PE015IU", name: "Philosophy of Marxism and Leninism", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC021IU", name: "Mathematics for Engineers", credits: 4, prereq: ["MA003IU"], coreq: [] },
+            { code: "EE051IU", name: "Principles of EE 1", credits: 3, prereq: ["MA001IU"], coreq: ["EE052IU"] },
+            { code: "EE052IU", name: "Principles of EE 1 Lab", credits: 1, prereq: [], coreq: ["EE051IU"] },
+            { code: "EE057IU", name: "Programming for Engineers", credits: 3, prereq: ["MA001IU"], coreq: ["EE058IU"] },
+            { code: "EE058IU", name: "Programming for Engineers Lab", credits: 1, prereq: [], coreq: ["EE057IU"] },
+            { code: "PE016IU", name: "Political Economics of Marxism and Leninism", credits: 2, prereq: [], coreq: ["PE015IU"] }
+          ]
+        },
+        {
+          semester: "Năm 2 – Học kỳ 2 (Sophomore - Sem 2)",
+          courses: [
+            { code: "MA026IU", name: "Probability & Random Process", credits: 3, prereq: ["MA003IU"], coreq: [] },
+            { code: "MA024IU", name: "Differential Equations", credits: 4, prereq: ["MA003IU"], coreq: [] },
+            { code: "PH012IU", name: "Physics 4 (Optics & Atomics)", credits: 2, prereq: ["PH013IU"], coreq: [] },
+            { code: "EE055IU", name: "Principles of EE 2", credits: 3, prereq: ["EE051IU", "EEAC021IU"], coreq: ["EE056IU"] },
+            { code: "EE056IU", name: "Principles of EE 2 Lab", credits: 1, prereq: [], coreq: ["EE055IU"] },
+            { code: "PE017IU", name: "Scientific Socialism", credits: 2, prereq: ["PE015IU", "PE016IU"], coreq: [] },
+            { code: "EE053IU", name: "Digital Logic Design", credits: 3, prereq: [], coreq: ["EE054IU"] },
+            { code: "EE054IU", name: "Digital Logic Design Lab", credits: 1, prereq: [], coreq: ["EE053IU"] }
+          ]
+        },
+        {
+          semester: "Năm 3 – Học kỳ 1 (Junior - Sem 1)",
+          courses: [
+            { code: "EE088IU", name: "Signals & Systems", credits: 3, prereq: ["EE055IU"], coreq: ["EE089IU"] },
+            { code: "EE089IU", name: "Signals & Systems Lab", credits: 1, prereq: [], coreq: ["EE088IU"] },
+            { code: "EE083IU", name: "Micro-processing Systems", credits: 3, prereq: ["EE053IU", "EE057IU"], coreq: ["EE084IU"] },
+            { code: "EE084IU", name: "Micro-processing Systems Lab", credits: 1, prereq: ["EE053IU", "EE057IU"], coreq: ["EE083IU"] },
+            { code: "EE010IU", name: "Electromagnetic Theory", credits: 3, prereq: ["EEAC021IU"], coreq: [] },
+            { code: "EE090IU", name: "Electronics Devices", credits: 3, prereq: ["EE051IU"], coreq: ["EE091IU"] },
+            { code: "EE091IU", name: "Electronics Devices Lab", credits: 1, prereq: [], coreq: ["EE090IU"] },
+            { code: "PE018IU", name: "History of Vietnamese Communist Party", credits: 2, prereq: ["PE015IU", "PE016IU", "PE017IU"], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 3 – Học kỳ 2 (Junior - Sem 2)",
+          courses: [
+            { code: "EEAC010IU", name: "Electric Machine", credits: 3, prereq: ["EE055IU"], coreq: [] },
+            { code: "EEAC006IU", name: "Programmable Logic Control (PLC)", credits: 3, prereq: ["EE053IU"], coreq: ["EEAC007IU"] },
+            { code: "EEAC007IU", name: "Programmable Logic Control Lab", credits: 1, prereq: ["EE053IU"], coreq: ["EEAC006IU"] },
+            { code: "EE130IU", name: "Capstone Design 1", credits: 2, prereq: [], coreq: [] },
+            { code: "EEAC020IU", name: "Theory of Automatic Control", credits: 4, prereq: ["MA024IU"], coreq: [] },
+            { code: "PE022IU", name: "Engineering Ethics and Critical Thinking", credits: 3, prereq: [], coreq: [] },
+            { code: "PE019IU", name: "Ho Chi Minh's Thoughts", credits: 2, prereq: ["PE015IU", "PE016IU", "PE017IU"], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 4 – Học kỳ 1 (Senior - Sem 1)",
+          courses: [
+            { code: "EE131IU", name: "Capstone Design 2", credits: 2, prereq: ["EE130IU"], coreq: [] },
+            { code: "EEAC-E1", name: "AC Elective Course 01", credits: 4, prereq: [], coreq: [] },
+            { code: "EEAC004IU", name: "PC Based Control and SCADA System", credits: 3, prereq: ["EE083IU"], coreq: ["EEAC005IU"] },
+            { code: "EEAC005IU", name: "PC Based Control and SCADA System Lab", credits: 1, prereq: ["EE083IU"], coreq: ["EEAC004IU"] },
+            { code: "XX---IU", name: "General Elective", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC008IU", name: "Sensors and Instrumentation", credits: 3, prereq: ["EE055IU"], coreq: ["EEAC022IU"] },
+            { code: "EEAC022IU", name: "Sensors and Instrumentation Lab", credits: 1, prereq: [], coreq: ["EEAC008IU"] }
+          ]
+        },
+        {
+          semester: "Năm 4 – Học kỳ 2 (Senior - Sem 2)",
+          courses: [
+            { code: "EE107IU", name: "Senior Project", credits: 2, prereq: [], coreq: [] },
+            { code: "EE114IU", name: "Entrepreneurship", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC-E2", name: "AC Elective Course 02", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC-E3", name: "AC Elective Course 03", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC-E4", name: "AC Elective Course 04", credits: 3, prereq: [], coreq: [] },
+            { code: "EEAC-E5", name: "AC Elective Course 05", credits: 3, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 5 – Thực tập & Luận văn (Final Year)",
+          courses: [
+            { code: "EE112IU", name: "Summer Internship", credits: 3, prereq: [], coreq: [] },
+            { code: "EE097IU", name: "Thesis", credits: 10, prereq: ["EE107IU"], coreq: [] }
+          ]
+        }
+      ],
+      ET: [
+        {
+          semester: "Năm 1 – Học kỳ 1 (Freshman - Sem 1)",
+          courses: [
+            { code: "MA001IU", name: "Calculus 1", credits: 4, prereq: [], coreq: [] },
+            { code: "PH013IU", name: "Physics 1 (Mechanics)", credits: 2, prereq: [], coreq: [] },
+            { code: "CH011IU", name: "Chemistry for Engineers", credits: 3, prereq: [], coreq: ["CH012IU"] },
+            { code: "CH012IU", name: "Chemistry Laboratory", credits: 1, prereq: [], coreq: ["CH011IU"] },
+            { code: "EN007IU", name: "Writing AE1", credits: 2, prereq: [], coreq: [] },
+            { code: "EN008IU", name: "Listening AE1", credits: 2, prereq: [], coreq: [] },
+            { code: "EE050IU", name: "Intro to Computer for Engineers", credits: 3, prereq: [], coreq: [] },
+            { code: "PT001IU", name: "Physical Training 1", credits: 0, nonCredit: true, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 1 – Học kỳ 2 (Freshman - Sem 2)",
+          courses: [
+            { code: "MA003IU", name: "Calculus 2", credits: 4, prereq: ["MA001IU"], coreq: [] },
+            { code: "MA027IU", name: "Applied Linear Algebra", credits: 2, prereq: [], coreq: [] },
+            { code: "PH014IU", name: "Physics 2 (Thermodynamics)", credits: 2, prereq: [], coreq: [] },
+            { code: "PE021IU", name: "General Laws", credits: 3, prereq: [], coreq: [] },
+            { code: "EN011IU", name: "Writing AE2", credits: 2, prereq: ["EN007IU"], coreq: [] },
+            { code: "EN012IU", name: "Speaking AE2", credits: 2, prereq: ["EN008IU"], coreq: [] },
+            { code: "EE049IU", name: "Introduction to EE", credits: 3, prereq: [], coreq: [] },
+            { code: "PT002IU", name: "Physical Training 2", credits: 0, nonCredit: true, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 2 – Học kỳ 1 (Sophomore - Sem 1)",
+          courses: [
+            { code: "MA023IU", name: "Calculus 3", credits: 4, prereq: ["MA003IU"], coreq: [] },
+            { code: "PH015IU", name: "Physics 3 (Electricity & Magnetism)", credits: 3, prereq: ["PH013IU"], coreq: ["PH016IU"] },
+            { code: "PH016IU", name: "Physics 3 Lab", credits: 1, prereq: [], coreq: ["PH015IU"] },
+            { code: "EE051IU", name: "Principles of EE 1", credits: 3, prereq: ["MA001IU"], coreq: ["EE052IU"] },
+            { code: "EE052IU", name: "Principles of EE 1 Lab", credits: 1, prereq: [], coreq: ["EE051IU"] },
+            { code: "EE057IU", name: "Programming for Engineers", credits: 3, prereq: ["MA001IU"], coreq: ["EE058IU"] },
+            { code: "EE058IU", name: "Programming for Engineers Lab", credits: 1, prereq: [], coreq: ["EE057IU"] },
+            { code: "PE015IU", name: "Philosophy of Marxism and Leninism", credits: 3, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 2 – Học kỳ 2 (Sophomore - Sem 2)",
+          courses: [
+            { code: "MA024IU", name: "Differential Equations", credits: 4, prereq: ["MA003IU"], coreq: [] },
+            { code: "MA026IU", name: "Probability & Random Process", credits: 3, prereq: ["MA003IU"], coreq: [] },
+            { code: "EE055IU", name: "Principles of EE 2", credits: 3, prereq: ["EE051IU", "MA023IU"], coreq: ["EE056IU"] },
+            { code: "EE056IU", name: "Principles of EE 2 Lab", credits: 1, prereq: [], coreq: ["EE055IU"] },
+            { code: "EE053IU", name: "Digital Logic Design", credits: 3, prereq: [], coreq: ["EE054IU"] },
+            { code: "EE054IU", name: "Digital Logic Design Lab", credits: 1, prereq: [], coreq: ["EE053IU"] },
+            { code: "PE016IU", name: "Political Economics of Marxism and Leninism", credits: 2, prereq: [], coreq: ["PE015IU"] }
+          ]
+        },
+        {
+          semester: "Năm 3 – Học kỳ 1 (Junior - Sem 1)",
+          courses: [
+            { code: "EE088IU", name: "Signals & Systems", credits: 3, prereq: ["EE055IU"], coreq: ["EE089IU"] },
+            { code: "EE089IU", name: "Signals & Systems Lab", credits: 1, prereq: [], coreq: ["EE088IU"] },
+            { code: "EE083IU", name: "Micro-processing Systems", credits: 3, prereq: ["EE053IU", "EE057IU"], coreq: ["EE084IU"] },
+            { code: "EE084IU", name: "Micro-processing Systems Lab", credits: 1, prereq: ["EE053IU", "EE057IU"], coreq: ["EE083IU"] },
+            { code: "EE010IU", name: "Electromagnetic Theory", credits: 3, prereq: ["MA023IU"], coreq: [] },
+            { code: "PE017IU", name: "Scientific Socialism", credits: 2, prereq: ["PE015IU", "PE016IU"], coreq: [] },
+            { code: "EE090IU", name: "Electronics Devices", credits: 3, prereq: ["EE051IU"], coreq: ["EE091IU"] },
+            { code: "EE091IU", name: "Electronics Devices Lab", credits: 1, prereq: [], coreq: ["EE090IU"] }
+          ]
+        },
+        {
+          semester: "Năm 3 – Học kỳ 2 (Junior - Sem 2)",
+          courses: [
+            { code: "EE092IU", name: "Digital Signal Processing", credits: 3, prereq: ["EE088IU"], coreq: ["EE093IU"] },
+            { code: "EE093IU", name: "Digital Signal Processing Lab", credits: 1, prereq: ["EE088IU"], coreq: ["EE092IU"] },
+            { code: "EE068IU", name: "Principles of Com. Systems", credits: 3, prereq: ["EE088IU", "MA026IU"], coreq: ["EE115IU"] },
+            { code: "EE115IU", name: "Principles of Com. Systems Lab", credits: 1, prereq: [], coreq: ["EE068IU"] },
+            { code: "EE130IU", name: "Capstone Design 1", credits: 2, prereq: [], coreq: [] },
+            { code: "PH012IU", name: "Physics 4 (Optics & Atomics)", credits: 2, prereq: ["PH013IU"], coreq: [] },
+            { code: "PE022IU", name: "Engineering Ethics and Critical Thinking", credits: 3, prereq: [], coreq: [] },
+            { code: "PE018IU", name: "History of Vietnamese Communist Party", credits: 2, prereq: ["PE015IU", "PE016IU", "PE017IU"], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 4 – Học kỳ 1 (Senior - Sem 1)",
+          courses: [
+            { code: "EE131IU", name: "Capstone Design 2", credits: 2, prereq: ["EE130IU"], coreq: [] },
+            { code: "EE079IU", name: "Power Electronics", credits: 3, prereq: ["EE090IU"], coreq: ["EEAC003IU"] },
+            { code: "EEAC003IU", name: "Power Electronics Lab", credits: 1, prereq: ["EE090IU"], coreq: ["EE079IU"] },
+            { code: "XX---IU", name: "General Elective", credits: 3, prereq: [], coreq: [] },
+            { code: "PE019IU", name: "Ho Chi Minh's Thoughts", credits: 2, prereq: ["PE015IU", "PE016IU", "PE017IU"], coreq: [] },
+            { code: "EE-E1", name: "EE Elective Course 01", credits: 4, prereq: [], coreq: [] },
+            { code: "EE119IU", name: "Telecommunication Network", credits: 3, prereq: ["EE088IU", "EE068IU"], coreq: ["EE120IU"] },
+            { code: "EE120IU", name: "Telecommunication Network Lab", credits: 1, prereq: ["EE088IU", "EE068IU"], coreq: ["EE119IU"] }
+          ]
+        },
+        {
+          semester: "Năm 4 – Học kỳ 2 (Senior - Sem 2)",
+          courses: [
+            { code: "EE107IU", name: "Senior Project", credits: 2, prereq: [], coreq: [] },
+            { code: "EE-E2", name: "EE Elective Course 02", credits: 4, prereq: [], coreq: [] },
+            { code: "EE-E3", name: "EE Elective Course 03", credits: 3, prereq: [], coreq: [] },
+            { code: "EE-E4", name: "EE Elective Course 04", credits: 3, prereq: [], coreq: [] },
+            { code: "EE114IU", name: "Entrepreneurship", credits: 3, prereq: [], coreq: [] }
+          ]
+        },
+        {
+          semester: "Năm 5 – Thực tập & Luận văn (Final Year)",
+          courses: [
+            { code: "EE112IU", name: "Summer Internship", credits: 3, prereq: [], coreq: [] },
+            { code: "EE097IU", name: "Thesis", credits: 10, prereq: ["EE107IU"], coreq: [] }
+          ]
+        }
+      ]
+    };
+
+    const COURSE_DESCRIPTIONS = {
+      MA001IU: "Functions; Limits; Continuity; Derivatives, Differentiation, Applications of Differentiation; Anti-derivatives; Definite & indefinite integrals; Improper integrals.",
+      MA003IU: "Sequence and series; Power/Taylor series; Derivatives and integrals of vector functions; Functions of several variables; Multiple integrals; Vector fields, line and surface integrals.",
+      MA023IU: "Complex numbers, complex series/functions; Laplace transform; Z-transform; Fourier series & transform; Applications to electrical circuits and signal processing.",
+      MA024IU: "First-order and higher-order linear differential equations; Systems of linear equations; Elementary PDEs and separation of variables; MAPLE/MATLAB lab.",
+      MA026IU: "Probability, random variables, discrete/continuous distributions; Sampling distributions, estimation, hypothesis tests, linear regression, ANOVA.",
+      EE050IU: "Introduction to solving engineering problems using computers and MATLAB programming; step-wise refinement and algorithm development.",
+      EE051IU: "Basic circuit elements; DC and AC steady-state circuit analysis; network theorems; operational amplifiers; power computations.",
+      EE055IU: "Transient analysis by classical methods and Laplace transform; three-phase circuits; two-port networks; passive/active filter design; Fourier series.",
+      EE053IU: "Binary arithmetic, Boolean algebra, K-maps, combinational circuit synthesis, sequential logic, synchronous state machine design.",
+      EE057IU: "Basics of programming and data structures in C++: loops, arrays, pointers, OOP (classes, inheritance, polymorphism), linked lists, stacks, queues.",
+      EE088IU: "Continuous- and discrete-time signals and systems, convolution, Fourier/Laplace/Z-transform theory, state-space analysis, basic feedback concepts.",
+      EE083IU: "Microcomputers, data flow, assembly language, architectures, instruction sets, stacks, I/O, interrupts, and interfacing fundamentals.",
+      EE090IU: "Semiconductor devices and microelectronic circuits: p-n diodes, Zener diodes, MOSFET and BJT operation, biasing, mid-band analysis.",
+      EE092IU: "Sampling and quantization, A/D and D/A converters, discrete-time systems, z-transforms, digital filter realizations, FFT, and filter design.",
+      EE068IU: "Basic analog and digital communication system theory and design: analog communication, random processes and noise, quantization, digital communication.",
+      EEAC020IU: "Classical control, modern control and discrete-time concepts; analyze, design, and synthesize linear control systems using computers.",
+      EEAC006IU: "Fundamental concepts of PLC and PLC systems: PLC architecture, programming languages, industrial communication networks.",
+      EEAC004IU: "PC-based control and measurement using A/D, D/A converters, sensors, and commercial SCADA software.",
+      EEAC008IU: "Electronic instrumentation systems, sensor/transducer elements, interface electronics, and precision measurement techniques.",
+      EE097IU: "Industry-type graduation thesis project synthesizing engineering design, implementation, and project management across the curriculum.",
+      // Elective descriptions from Handbook 2024 (pp. 54-65)
+      EE061IU: "Feedback amplifier analysis, frequency response of BJT and FET amplifiers, stability, power amplifiers, filters and tuned amplifiers.",
+      EE062IU: "Differential transistor amplifiers, cascode amplifiers, current mirrors, high-frequency amplifiers, feedback compensation.",
+      EEAC011IU: "Automation-related subjects in manufacturing systems: industrial robotics, robot programming, and flexible manufacturing systems (FMS).",
+      EEAC012IU: "Hands-on lab for automation manufacturing systems, industrial robotics, and FMS.",
+      EEAC013IU: "Electric power systems and components: generators, electric motors, relays, contactors, circuit breakers, and measurement devices.",
+      EEAC014IU: "Neural networks, training techniques, and fuzzy logic with applications to intelligent control systems.",
+      EEAC015IU: "Robotics fundamentals: coordinate transformation, kinematics, dynamics, feedback/feedforward control, and trajectory planning.",
+      EEAC016IU: "Electronics and semiconductor devices for electric power conversion, control, and operation of industrial equipment.",
+      EEAC017IU: "Analysis and design of digital control systems ensuring stability and performance.",
+      EEAC009IU: "Understanding electrical hazards, evaluation, control, emergency procedures, OSHA/NFPA safety rules, and lockout/tag-out.",
+      EEAC018IU: "Advanced control engineering: state-space observer-based control, optimal control, and non-linear control.",
+      EEAC019IU: "Fault detection, isolation, and localization in physical systems using residue, parity space, and state observers."
+    };
+
+    // Elective Pools extracted from Handbook 2024 (pp. 29-30 & 42-43)
+    const ELECTIVE_POOLS = {
+      GENERAL: [
+        { code: "BA003IU", name: "Principles of Marketing", credits: 3, prereq: [], coreq: [] },
+        { code: "BA006IU", name: "Business Communication", credits: 3, prereq: [], coreq: [] },
+        { code: "BA027IU", name: "E-Commerce", credits: 3, prereq: [], coreq: [] },
+        { code: "BA098IU", name: "Leadership", credits: 3, prereq: [], coreq: [] },
+        { code: "BA117IU", name: "Introduction to Micro Economics", credits: 3, prereq: [], coreq: [] },
+        { code: "BA120IU", name: "Business Computing Skills", credits: 3, prereq: [], coreq: [] },
+        { code: "ENEE1001IU", name: "Engineering Drawing (2+1 lab)", credits: 3, prereq: [], coreq: [] },
+        { code: "ENEE2001IU", name: "Introduction to Environmental Engineering", credits: 3, prereq: [], coreq: [] },
+        { code: "ENEE2008IU", name: "Environmental Ecology", credits: 3, prereq: [], coreq: [] },
+        { code: "CE103IU+04", name: "CADD + Practice CADD", credits: 4, prereq: [], coreq: [] },
+        { code: "CE211IU", name: "Hydrology-Hydraulics", credits: 3, prereq: [], coreq: [] },
+        { code: "IT069IU", name: "Object-Oriented Programming", credits: 3, prereq: [], coreq: [] },
+        { code: "BM030IU", name: "Machine Design", credits: 3, prereq: [], coreq: [] },
+        { code: "IS085IU", name: "CAD/CAM/CNC (2+1 lab)", credits: 3, prereq: [], coreq: [] },
+        { code: "IS019IU", name: "Production Management", credits: 3, prereq: [], coreq: [] },
+        { code: "IS034IU", name: "Product Design & Development", credits: 3, prereq: [], coreq: [] },
+        { code: "IS040IU", name: "Management Information System", credits: 3, prereq: [], coreq: [] },
+        { code: "IS065IU", name: "Supply Security and Risk Management", credits: 3, prereq: [], coreq: [] },
+        { code: "PH027IU", name: "Earth Observation and the Environment", credits: 3, prereq: [], coreq: [] },
+        { code: "PH018IU", name: "Introduction to Space Engineering", credits: 3, prereq: [], coreq: [] },
+        { code: "PH035IU", name: "Introduction to Space Communications", credits: 3, prereq: [], coreq: [] },
+        { code: "PH036IU", name: "Remote Sensing", credits: 3, prereq: [], coreq: [] },
+        { code: "PH037IU", name: "Space Environment", credits: 3, prereq: [], coreq: [] },
+        { code: "PH040IU", name: "Satellite Technology", credits: 3, prereq: [], coreq: [] },
+        { code: "EL017IU", name: "Language and Culture", credits: 3, prereq: [], coreq: [] },
+        { code: "EL018IL", name: "Cross-Cultural Communication", credits: 3, prereq: [], coreq: [] },
+        { code: "EL021IL", name: "Global Englishes", credits: 3, prereq: [], coreq: [] },
+        { code: "EE072IU", name: "Computer and Communication Network", credits: 3, prereq: ["MA026IU"], coreq: [] }
+      ],
+      CEA: [
+        { code: "EE061IU", name: "Analog Electronics", credits: 3, prereq: ["EE090IU"], coreq: ["EE062IU"] },
+        { code: "EE062IU", name: "Analog Electronics Lab", credits: 1, prereq: [], coreq: ["EE061IU"] },
+        { code: "EEAC011IU", name: "Automation Manufacturing System & Tech", credits: 3, prereq: [], coreq: ["EEAC012IU"] },
+        { code: "EEAC012IU", name: "Automation Manufacturing System & Tech Lab", credits: 1, prereq: [], coreq: ["EEAC011IU"] },
+        { code: "EEAC013IU", name: "Power System and Equipment", credits: 3, prereq: [], coreq: [] },
+        { code: "EEAC014IU", name: "Neural Networks and Fuzzy Logics", credits: 3, prereq: ["EEAC020IU"], coreq: [] },
+        { code: "EEAC015IU", name: "Robotics", credits: 3, prereq: ["EEAC020IU"], coreq: [] },
+        { code: "EEAC016IU", name: "Industrial Electronics", credits: 3, prereq: [], coreq: [] },
+        { code: "EEAC017IU", name: "Digital Control", credits: 3, prereq: ["EEAC020IU"], coreq: [] },
+        { code: "EEAC009IU", name: "Electric Safety", credits: 3, prereq: [], coreq: [] },
+        { code: "EE092IU", name: "Digital Signal Processing", credits: 3, prereq: ["EE088IU"], coreq: ["EE093IU"] },
+        { code: "EE093IU", name: "Digital Signal Processing Lab", credits: 1, prereq: ["EE088IU"], coreq: ["EE092IU"] },
+        { code: "EE104IU", name: "Embedded Real-time Systems", credits: 3, prereq: ["EE083IU"], coreq: ["EE118IU"] },
+        { code: "EE118IU", name: "Embedded Real-time Systems Lab", credits: 1, prereq: ["EE083IU"], coreq: ["EE104IU"] },
+        { code: "EE102IU", name: "Stochastic Signal Processing", credits: 3, prereq: ["EE092IU"], coreq: [] },
+        { code: "EE103IU", name: "Image Processing and Computer Vision", credits: 3, prereq: ["EE088IU", "MA026IU"], coreq: ["EE122IU"] },
+        { code: "EE122IU", name: "Image Processing & Computer Vision Lab", credits: 1, prereq: ["EE088IU", "MA026IU"], coreq: ["EE103IU"] },
+        { code: "EEAC018IU", name: "Advanced Control Engineering", credits: 3, prereq: ["EEAC020IU"], coreq: [] },
+        { code: "EEAC019IU", name: "System Diagnostic", credits: 3, prereq: [], coreq: [] },
+        { code: "EE068IU", name: "Principles of Communication", credits: 3, prereq: ["EE088IU", "MA026IU"], coreq: ["EE115IU"] },
+        { code: "EE115IU", name: "Principles of Communication Lab", credits: 1, prereq: [], coreq: ["EE068IU"] },
+        { code: "EE079IU", name: "Power Electronics", credits: 3, prereq: ["EE090IU"], coreq: ["EEAC003IU"] },
+        { code: "EEAC003IU", name: "Power Electronics Lab", credits: 1, prereq: ["EE090IU"], coreq: ["EE079IU"] },
+        { code: "EE127IU", name: "Machine Learning and AI", credits: 3, prereq: ["EE050IU"], coreq: [] },
+        { code: "EE133IU", name: "Emerging Engineering Technologies", credits: 3, prereq: [], coreq: [] }
+      ],
+      ET: [
+        { code: "EE061IU", name: "Analog Electronics", credits: 3, prereq: ["EE090IU"], coreq: ["EE062IU"] },
+        { code: "EE062IU", name: "Analog Electronics Lab", credits: 1, prereq: [], coreq: ["EE061IU"] },
+        { code: "EE094IU", name: "Digital Electronics", credits: 3, prereq: ["EE090IU"], coreq: ["EE095IU"] },
+        { code: "EE095IU", name: "Digital Electronics Lab", credits: 1, prereq: [], coreq: ["EE094IU"] },
+        { code: "EE105IU", name: "Antenna and Microwave Engineering", credits: 3, prereq: ["EE010IU"], coreq: ["EE124IU"] },
+        { code: "EE124IU", name: "Antenna & Microwave Engineering Lab", credits: 1, prereq: ["EE010IU"], coreq: ["EE105IU"] },
+        { code: "EEAC020IU", name: "Theory of Automatic Control", credits: 4, prereq: ["EE055IU"], coreq: [] },
+        { code: "EE063IU", name: "Digital System Design", credits: 3, prereq: ["EE053IU"], coreq: ["EE117IU"] },
+        { code: "EE117IU", name: "Digital System Design Lab", credits: 1, prereq: ["EE053IU"], coreq: ["EE063IU"] },
+        { code: "EE066IU", name: "VLSI Design", credits: 3, prereq: ["EE053IU", "EE094IU"], coreq: ["EE121IU"] },
+        { code: "EE121IU", name: "VLSI Design Lab", credits: 1, prereq: ["EE053IU", "EE094IU"], coreq: ["EE066IU"] },
+        { code: "EE104IU", name: "Embedded Real-time Systems", credits: 3, prereq: ["EE083IU"], coreq: ["EE118IU"] },
+        { code: "EE118IU", name: "Embedded Real-time Systems Lab", credits: 1, prereq: ["EE083IU"], coreq: ["EE104IU"] },
+        { code: "EE070IU", name: "Wireless Communications Systems", credits: 3, prereq: ["EE068IU"], coreq: ["EE116IU"] },
+        { code: "EE116IU", name: "Wireless Communications Systems Lab", credits: 1, prereq: ["EE068IU"], coreq: ["EE070IU"] },
+        { code: "EE072IU", name: "Computer and Communication Networks", credits: 3, prereq: ["MA026IU"], coreq: [] },
+        { code: "EE102IU", name: "Stochastic Signal Processing", credits: 3, prereq: ["EE092IU"], coreq: [] },
+        { code: "EE103IU", name: "Image Processing and Computer Vision", credits: 3, prereq: ["EE088IU", "MA026IU"], coreq: ["EE122IU"] },
+        { code: "EE122IU", name: "Image Processing & Computer Vision Lab", credits: 1, prereq: ["EE088IU", "MA026IU"], coreq: ["EE103IU"] },
+        { code: "EE123IU", name: "Special Topics in Electrical Engineering", credits: 2, prereq: [], coreq: [] },
+        { code: "EE074IU", name: "Digital Signal Processing Design", credits: 3, prereq: ["EE092IU"], coreq: [] },
+        { code: "EE125IU", name: "RF Circuit Design", credits: 3, prereq: ["EE090IU"], coreq: ["EE126IU"] },
+        { code: "EE126IU", name: "RF Circuit Design Lab", credits: 1, prereq: ["EE090IU"], coreq: ["EE125IU"] },
+        { code: "EEAC008IU", name: "Sensors and Instrumentation", credits: 3, prereq: ["EE055IU"], coreq: ["EEAC022IU"] },
+        { code: "EEAC022IU", name: "Sensors and Instrumentation Lab", credits: 1, prereq: [], coreq: ["EEAC008IU"] },
+        { code: "EE127IU", name: "Machine Learning and AI", credits: 3, prereq: ["EE050IU"], coreq: [] },
+        { code: "EE128IU", name: "Internet of Things (IoT)", credits: 3, prereq: ["EE083IU"], coreq: ["EE129IU"] },
+        { code: "EE129IU", name: "Internet of Things Lab (IoT Lab)", credits: 1, prereq: ["EE083IU"], coreq: ["EE128IU"] },
+        { code: "EE133IU", name: "Emerging Engineering Technologies", credits: 3, prereq: [], coreq: [] },
+        { code: "EE134IU", name: "Advanced Digital IC Design", credits: 3, prereq: ["EE053IU"], coreq: ["EE135IU"] },
+        { code: "EE135IU", name: "Advanced Digital IC Design Lab", credits: 1, prereq: [], coreq: ["EE134IU"] }
+      ]
+    };
+
+    const isElectiveSlot = (code) => {
+      return code === 'XX---IU' || code.startsWith('EEAC-E') || code.startsWith('EE-E');
+    };
+
+    const getElectivePoolForSlot = (code, major) => {
+      return code === 'XX---IU' ? ELECTIVE_POOLS.GENERAL : ELECTIVE_POOLS[major];
+    };
+
+    // =========================================================================
+    // 2. STATE & STORAGE (3-state: none | passed | failed)
+    // =========================================================================
+    const loadStatusMap = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('see_iu_status_map') || '{}');
+        return { CEA: saved.CEA || {}, ET: saved.ET || {} };
+      } catch {
+        return { CEA: {}, ET: {} };
+      }
+    };
+
+    const loadElectiveSelections = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('see_iu_electives') || '{}');
+        return { CEA: saved.CEA || {}, ET: saved.ET || {} };
+      } catch {
+        return { CEA: {}, ET: {} };
+      }
+    };
+
+    let state = {
+      studentId: localStorage.getItem('see_iu_student_id') || '',
+      password: sessionStorage.getItem('see_iu_pw') || '',
+      major: localStorage.getItem('see_iu_major') || 'CEA',
+      cohort: localStorage.getItem('see_iu_cohort') || 'K24',
+      english: localStorage.getItem('see_iu_english') || 'AE1',
+      statusMap: loadStatusMap(), // { CEA: { MA001IU: 'passed', PH013IU: 'failed' }, ET: {} }
+      electives: loadElectiveSelections(), // { CEA: { 'EEAC-E1': 'EEAC015IU', 'XX---IU': 'IT069IU' }, ET: {} }
+      filter: 'all',
+      search: ''
+    };
+
+    // Địa chỉ API tương đối trên Vercel
+    const CLOUD_API_URL = '/api/progress';
+
+    const saveState = () => {
+      localStorage.setItem('see_iu_student_id', state.studentId);
+      localStorage.setItem('see_iu_major', state.major);
+      localStorage.setItem('see_iu_cohort', state.cohort);
+      localStorage.setItem('see_iu_english', state.english);
+      localStorage.setItem('see_iu_status_map', JSON.stringify(state.statusMap));
+      localStorage.setItem('see_iu_electives', JSON.stringify(state.electives));
+    };
+
+    const getPayloadData = () => ({
+      studentId: state.studentId,
+      major: state.major,
+      cohort: state.cohort,
+      english: state.english,
+      statusMap: state.statusMap,
+      electives: state.electives,
+      updatedAt: new Date().toISOString()
+    });
+
+    const saveToCloud = async (silent = false) => {
+      if (!state.studentId || !state.password) {
+        if (!silent) {
+          openAuthModal('login');
+          showToast('Vui lòng đăng nhập MSSV + Mật khẩu để lưu lên Cloud!');
+        }
+        return;
+      }
+      saveState();
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=save`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'save',
+            studentId: state.studentId,
+            password: state.password,
+            data: getPayloadData()
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error || 'Lỗi lưu Cloud');
+        if (!silent) showToast(`Đã lưu dữ liệu MSSV ${state.studentId} (${state.cohort}) lên Cloud!`);
+      } catch (err) {
+        if (!silent) showToast(err.message || 'Không kết nối được Vercel Cloud.');
+      }
+    };
+
+    const loadFromCloud = async () => {
+      openAuthModal('login');
+    };
+
+    // =========================================================================
+    // 3. HELPER FUNCTIONS (Status, Electives, Toast, Auto-detect)
+    // =========================================================================
+    const getCourseUserStatus = (code) => {
+      return (state.statusMap[state.major] && state.statusMap[state.major][code]) || 'none';
+    };
+
+    const setCourseUserStatus = (code, status) => {
+      if (!state.statusMap[state.major]) state.statusMap[state.major] = {};
+      if (status === 'none') {
+        delete state.statusMap[state.major][code];
+      } else {
+        state.statusMap[state.major][code] = status;
+      }
+      saveState();
+      render();
+    };
+
+    const setElectiveSelection = (slotCode, selectedCode) => {
+      if (!state.electives[state.major]) state.electives[state.major] = {};
+      if (!selectedCode) {
+        delete state.electives[state.major][slotCode];
+      } else {
+        state.electives[state.major][slotCode] = selectedCode;
+      }
+      saveState();
+      render();
+    };
+
+    const resolveCourse = (course) => {
+      if (!isElectiveSlot(course.code)) return course;
+      const selectedCode = state.electives[state.major] && state.electives[state.major][course.code];
+      if (!selectedCode) {
+        return { ...course, isSlot: true, slotCode: course.code, slotName: course.name };
+      }
+      const pool = getElectivePoolForSlot(course.code, state.major) || [];
+      const found = pool.find(item => item.code === selectedCode);
+      if (!found) {
+        return { ...course, isSlot: true, slotCode: course.code, slotName: course.name };
+      }
+      return {
+        ...found,
+        isSlot: true,
+        slotCode: course.code,
+        slotName: course.name
+      };
+    };
+
+    const getAllCoursesFlat = (major) => {
+      const semesters = CURRICULUM[major] || [];
+      const list = [];
+      semesters.forEach(sem => {
+        sem.courses.forEach(c => {
+          list.push({ ...resolveCourse(c), semester: sem.semester });
+        });
+      });
+      return list;
+    };
+
+    let toastTimer = null;
+    const showToast = (msg) => {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    };
+
+    const detectFromStudentId = (rawId) => {
+      const id = (rawId || '').trim().toUpperCase();
+      const banner = document.getElementById('detectBanner');
+      const text = document.getElementById('detectBannerText');
+      if (!id) {
+        banner.classList.add('hidden');
+        return;
+      }
+      let detectedMajor = null;
+      if (id.startsWith('EEAC') || id.startsWith('AC')) detectedMajor = 'CEA';
+      else if (id.startsWith('EEET') || id.startsWith('ET') || id.startsWith('EE')) detectedMajor = 'ET';
+
+      if (detectedMajor) {
+        state.major = detectedMajor;
+        document.getElementById('majorSelect').value = detectedMajor;
+        saveState();
+        render();
+        text.textContent = `Đã tự động nhận diện ngành ${detectedMajor === 'CEA' ? 'Control Engineering & Automation (CEA)' : 'Electronics & Telecommunications (ET)'} từ MSSV ${id}.`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    };
+
+    // =========================================================================
+    // 4. STATUS & RENDERING
+    // =========================================================================
+    const isCourseTaken = (code) => {
+      const st = getCourseUserStatus(code);
+      return st === 'passed' || st === 'failed';
+    };
+
+    const getCourseStatus = (course) => {
+      const userStatus = getCourseUserStatus(course.code);
+      if (userStatus === 'passed') {
+        return { status: 'passed', userStatus, missing: [], failedPrereqs: [] };
+      }
+      // Quy định: Môn rớt vẫn tính là ĐÃ HỌC để mở khóa môn sau, nhưng KHÔNG cộng tín chỉ
+      const missing = (course.prereq || []).filter(p => !isCourseTaken(p));
+      const failedPrereqs = (course.prereq || []).filter(p => getCourseUserStatus(p) === 'failed');
+
+      if (userStatus === 'failed') {
+        return { status: 'failed', userStatus, missing, failedPrereqs };
+      }
+      if (missing.length === 0) {
+        return { status: 'eligible', userStatus, missing: [], failedPrereqs };
+      }
+      return { status: 'locked', userStatus, missing, failedPrereqs };
+    };
+
+    const render = () => {
+      const semesters = CURRICULUM[state.major];
+      const allCourses = getAllCoursesFlat(state.major);
+
+      // Update English notice
+      const engNotice = document.getElementById('englishNotice');
+      if (state.english !== 'AE1') {
+        document.getElementById('englishNoticeLevel').textContent = state.english;
+        engNotice.classList.remove('hidden');
+      } else {
+        engNotice.classList.add('hidden');
+      }
+
+      // Calculate dashboard stats
+      let totalCompletedCredits = 0;
+      let passedCount = 0;
+      let failedCourses = [];
+      let failedCredits = 0;
+      let eligibleCount = 0;
+
+      allCourses.forEach(c => {
+        const info = getCourseStatus(c);
+        if (info.status === 'passed') {
+          passedCount++;
+          if (!c.nonCredit) totalCompletedCredits += c.credits;
+        } else if (info.status === 'failed') {
+          failedCourses.push(c);
+          if (!c.nonCredit) failedCredits += c.credits;
+        } else if (info.status === 'eligible' && !c.nonCredit) {
+          eligibleCount++;
+        }
+      });
+
+      const requiredCredits = 152;
+      const remainingCredits = Math.max(0, requiredCredits - totalCompletedCredits);
+      const percent = Math.min(100, Math.round((totalCompletedCredits / requiredCredits) * 100));
+
+      document.getElementById('statCompletedCredits').textContent = totalCompletedCredits;
+      document.getElementById('statRemainingCredits').textContent = remainingCredits;
+      document.getElementById('statPercent').textContent = percent;
+      document.getElementById('statPassedCount').textContent = passedCount;
+      document.getElementById('statFailedCount').textContent = failedCourses.length;
+      document.getElementById('statFailedCredits').textContent = failedCredits;
+      document.getElementById('statFailedHint').textContent = failedCourses.length > 0
+        ? `Cần đăng ký học lại ${failedCourses.length} môn`
+        : 'Không có môn bị rớt';
+      document.getElementById('statEligible').textContent = eligibleCount;
+      document.getElementById('progressBar').style.width = `${percent}%`;
+
+      // Update Retake Banner
+      const retakeBanner = document.getElementById('retakeBanner');
+      const retakeList = document.getElementById('retakeList');
+      if (failedCourses.length > 0) {
+        retakeBanner.classList.remove('hidden');
+        retakeList.innerHTML = failedCourses.map(fc => {
+          return `
+            <button data-code="${fc.code}" class="retake-chip px-3 py-1.5 rounded-xl bg-white border border-rose-300 text-rose-800 text-xs font-semibold hover:bg-rose-100 transition flex items-center gap-1.5">
+              <span>${fc.code} – ${fc.name}</span>
+              <span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">${fc.credits} TC</span>
+            </button>
+          `;
+        }).join('');
+        retakeList.querySelectorAll('.retake-chip').forEach(btn => {
+          btn.addEventListener('click', () => openModal(btn.dataset.code));
+        });
+      } else {
+        retakeBanner.classList.add('hidden');
+      }
+
+      // Render curriculum list
+      const container = document.getElementById('curriculumContainer');
+      const query = state.search.trim().toLowerCase();
+      let html = '';
+
+      semesters.forEach(sem => {
+        const resolvedSemCourses = sem.courses.map(c => resolveCourse(c));
+        const semCredits = resolvedSemCourses.reduce((s, c) => s + (c.nonCredit ? 0 : c.credits), 0);
+        const filteredCourses = resolvedSemCourses.filter(course => {
+          const info = getCourseStatus(course);
+          if (state.filter !== 'all' && info.status !== state.filter) return false;
+          if (query) {
+            return course.code.toLowerCase().includes(query) || course.name.toLowerCase().includes(query) || (course.slotName || '').toLowerCase().includes(query);
+          }
+          return true;
+        });
+
+        if (filteredCourses.length === 0) return;
+
+        html += `
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <div class="bg-slate-50 border-b border-slate-200/80 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm sm:text-base font-bold text-slate-800">${sem.semester}</h2>
+              <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                ${semCredits} tín chỉ
+              </span>
+            </div>
+            <div class="p-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${filteredCourses.map(course => renderCourseCard(course)).join('')}
+            </div>
+          </div>
+        `;
+      });
+
+      if (!html) {
+        html = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+            <p class="text-slate-500 font-medium">Không tìm thấy môn học phù hợp với bộ lọc hiện tại.</p>
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+
+      // Bind card events
+      container.querySelectorAll('.status-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const code = btn.dataset.code;
+          const st = btn.dataset.status;
+          setCourseUserStatus(code, st);
+        });
+      });
+      container.querySelectorAll('.elective-select').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          setElectiveSelection(sel.dataset.slot, e.target.value);
+          showToast(e.target.value ? `Đã chọn môn ${e.target.value} cho ${sel.dataset.slot}` : `Đã bỏ chọn môn tự chọn`);
+        });
+      });
+      container.querySelectorAll('.detail-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          openModal(btn.dataset.code);
+        });
+      });
+    };
+
+    const renderCourseCard = (course) => {
+      const { status, userStatus, missing, failedPrereqs } = getCourseStatus(course);
+
+      let borderClass = 'border-slate-200 bg-white';
+      let badgeHtml = '';
+
+      if (status === 'passed') {
+        borderClass = 'border-emerald-300 bg-emerald-50/40';
+        badgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Đã đậu</span>`;
+      } else if (status === 'failed') {
+        borderClass = 'border-rose-300 bg-rose-50/50';
+        badgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800">Bị rớt – Học lại</span>`;
+      } else if (status === 'eligible') {
+        borderClass = 'border-blue-200 bg-blue-50/25';
+        badgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Đủ ĐK học</span>`;
+      } else {
+        borderClass = 'border-slate-200 bg-slate-50/70 opacity-95';
+        badgeHtml = `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Chưa đủ ĐK</span>`;
+      }
+
+      const prereqHtml = course.prereq && course.prereq.length > 0
+        ? `<div class="text-[11px] text-slate-600 mt-2">
+             <span class="font-semibold text-slate-700">Tiên quyết:</span>
+             ${course.prereq.map(p => {
+               const pStatus = getCourseUserStatus(p);
+               const cls = pStatus === 'passed'
+                 ? 'bg-emerald-100 text-emerald-700'
+                 : (pStatus === 'failed' ? 'bg-amber-100 text-amber-800 font-semibold' : 'bg-slate-200 text-slate-700');
+               const label = pStatus === 'failed' ? `${p} (Đã học - Rớt)` : p;
+               return `<span class="inline-block px-1.5 py-0.5 rounded ${cls} font-medium mr-1 mt-0.5">${label}</span>`;
+             }).join('')}
+           </div>`
+        : '';
+
+      const coreqHtml = course.coreq && course.coreq.length > 0
+        ? `<div class="text-[11px] text-slate-600 mt-1">
+             <span class="font-semibold text-slate-700">Song hành:</span>
+             ${course.coreq.map(c => `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-medium mr-1 mt-0.5">${c}</span>`).join('')}
+           </div>`
+        : '';
+
+      const warningNote = status === 'locked'
+        ? `<div class="text-[11px] text-slate-600 mt-1.5">
+             <span class="font-semibold">Chưa học tiên quyết:</span> ${missing.join(', ')}
+           </div>`
+        : (failedPrereqs.length > 0 && status === 'eligible'
+          ? `<div class="text-[11px] text-amber-700 mt-1.5">
+               <span class="font-semibold">Lưu ý:</span> Đã học nhưng rớt ${failedPrereqs.join(', ')} (vẫn được đăng ký môn này)
+             </div>`
+          : '');
+
+      const btnClass = (target) => {
+        if (userStatus !== target) return 'text-slate-600 hover:bg-slate-200';
+        if (target === 'passed') return 'bg-emerald-600 text-white shadow-sm';
+        if (target === 'failed') return 'bg-rose-600 text-white shadow-sm';
+        return 'bg-slate-700 text-white shadow-sm';
+      };
+
+      let electiveSelectHtml = '';
+      if (course.isSlot) {
+        const pool = getElectivePoolForSlot(course.slotCode, state.major);
+        const currentSelected = (state.electives[state.major] && state.electives[state.major][course.slotCode]) || '';
+        electiveSelectHtml = `
+          <div class="mt-2.5">
+            <select data-slot="${course.slotCode}" class="elective-select w-full text-xs rounded-lg border border-indigo-200 bg-indigo-50/60 text-indigo-950 font-medium px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer">
+              <option value="">-- Chọn môn ${course.slotCode === 'XX---IU' ? 'General Elective' : 'Tự chọn chuyên ngành'} --</option>
+              ${pool.map(item => `
+                <option value="${item.code}" ${currentSelected === item.code ? 'selected' : ''}>
+                  ${item.code} – ${item.name} (${item.credits} TC)
+                </option>
+              `).join('')}
+            </select>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="course-card rounded-xl border p-3.5 flex flex-col justify-between ${borderClass}">
+          <div>
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs font-bold text-indigo-900">${course.code}</span>
+                  <span class="text-[11px] text-slate-500 font-medium">${course.nonCredit ? 'Không tính TC' : `${course.credits} TC`}</span>
+                  ${course.isSlot ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700">${course.slotCode}</span>` : ''}
+                </div>
+                <h3 class="text-sm font-semibold text-slate-800 leading-snug mt-0.5">${course.name}</h3>
+              </div>
+              <div class="shrink-0">${badgeHtml}</div>
+            </div>
+            ${electiveSelectHtml}
+            ${prereqHtml}
+            ${coreqHtml}
+            ${warningNote}
+          </div>
+
+          <!-- 3-state Segmented Toggle + Details -->
+          <div class="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-between gap-2">
+            <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80">
+              <button data-code="${course.code}" data-status="none" class="status-btn px-2 py-1 rounded-md text-[11px] font-semibold transition ${btnClass('none')}">Chưa</button>
+              <button data-code="${course.code}" data-status="passed" class="status-btn px-2 py-1 rounded-md text-[11px] font-semibold transition ${btnClass('passed')}">Đậu</button>
+              <button data-code="${course.code}" data-status="failed" class="status-btn px-2 py-1 rounded-md text-[11px] font-semibold transition ${btnClass('failed')}">Rớt</button>
+            </div>
+            <button data-code="${course.code}" class="detail-btn text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline shrink-0">
+              Chi tiết →
+            </button>
+          </div>
+        </div>
+      `;
+    };
+
+    // =========================================================================
+    // 5. MODAL LOGIC
+    // =========================================================================
+    let activeModalCode = null;
+
+    const openModal = (code) => {
+      const allCourses = getAllCoursesFlat(state.major);
+      const course = allCourses.find(c => c.code === code);
+      if (!course) return;
+      activeModalCode = code;
+
+      const userStatus = getCourseUserStatus(code);
+      const unlocks = allCourses.filter(c => (c.prereq || []).includes(code));
+
+      document.getElementById('modalCode').textContent = course.code;
+      document.getElementById('modalTitle').textContent = course.name;
+      document.getElementById('modalMeta').textContent = `${course.semester} • ${course.nonCredit ? 'Môn điều kiện' : `${course.credits} tín chỉ`}`;
+      document.getElementById('modalDesc').textContent = COURSE_DESCRIPTIONS[code] || "Môn học thuộc chương trình đào tạo chính khóa/tự chọn theo School of Electrical Engineering Student Handbook 2024.";
+
+      document.getElementById('modalPrereq').innerHTML = (course.prereq && course.prereq.length)
+        ? course.prereq.map(p => {
+            const pSt = getCourseUserStatus(p);
+            const cls = pSt === 'passed'
+              ? 'bg-emerald-100 text-emerald-800'
+              : (pSt === 'failed' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700');
+            const suffix = pSt === 'passed' ? ' (Đậu)' : (pSt === 'failed' ? ' (Đã học - Rớt)' : ' (Chưa học)');
+            return `<span class="text-xs px-2 py-1 rounded-lg font-semibold ${cls}">${p}${suffix}</span>`;
+          }).join('')
+        : `<span class="text-xs text-slate-400">Không có</span>`;
+
+      document.getElementById('modalCoreq').innerHTML = (course.coreq && course.coreq.length)
+        ? course.coreq.map(c => `<span class="text-xs px-2 py-1 rounded-lg font-semibold bg-amber-100 text-amber-800">${c}</span>`).join('')
+        : `<span class="text-xs text-slate-400">Không có</span>`;
+
+      document.getElementById('modalUnlocks').innerHTML = unlocks.length
+        ? unlocks.map(u => `<span class="text-xs px-2 py-1 rounded-lg font-semibold bg-indigo-100 text-indigo-800">${u.code} – ${u.name}</span>`).join('')
+        : `<span class="text-xs text-slate-400">Chưa có môn nào yêu cầu tiên quyết trực tiếp</span>`;
+
+      document.querySelectorAll('.modal-status-btn').forEach(btn => {
+        const target = btn.dataset.status;
+        if (target === userStatus) {
+          btn.className = target === 'passed'
+            ? 'modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white shadow-sm'
+            : (target === 'failed'
+              ? 'modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-rose-600 text-white shadow-sm'
+              : 'modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-700 text-white shadow-sm');
+        } else {
+          btn.className = 'modal-status-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:bg-slate-200';
+        }
+      });
+
+      document.getElementById('courseModal').classList.remove('hidden');
+    };
+
+    const closeModal = () => {
+      document.getElementById('courseModal').classList.add('hidden');
+      activeModalCode = null;
+    };
+
+    // =========================================================================
+    // 6. EVENT LISTENERS
+    // =========================================================================
+    const studentIdInput = document.getElementById('studentIdInput');
+    studentIdInput.value = state.studentId;
+    studentIdInput.addEventListener('input', (e) => {
+      state.studentId = e.target.value.trim().toUpperCase();
+      saveState();
+      detectFromStudentId(e.target.value);
+    });
+
+    document.getElementById('cloudSaveBtn').addEventListener('click', () => saveToCloud(false));
+    document.getElementById('cohortSelect').value = state.cohort;
+    document.getElementById('cohortSelect').addEventListener('change', (e) => {
+      state.cohort = e.target.value;
+      saveState();
+      showToast(`Đã chuyển sang khóa ${state.cohort} (tạm dùng khung Handbook 2024 cho đến khi cập nhật PDF riêng).`);
+    });
+
+    // Auth Modal Logic
+    let authMode = 'login';
+    const isAuthenticated = () => Boolean(state.studentId && state.password);
+
+    const setAppVisibility = (loggedIn) => {
+      const header = document.querySelector('header');
+      const main = document.querySelector('main');
+      const footer = document.querySelector('footer');
+      const authModal = document.getElementById('authModal');
+      const closeBtn = document.getElementById('closeAuthModalBtn');
+
+      if (loggedIn) {
+        header.classList.remove('hidden');
+        main.classList.remove('hidden');
+        footer.classList.remove('hidden');
+        authModal.classList.add('hidden');
+        closeBtn.classList.remove('hidden');
+      } else {
+        header.classList.add('hidden');
+        main.classList.add('hidden');
+        footer.classList.add('hidden');
+        authModal.classList.remove('hidden');
+        closeBtn.classList.add('hidden');
+      }
+    };
+
+    const updateAuthBtnLabel = () => {
+      const btn = document.getElementById('authOpenBtn');
+      const logoutBtn = document.getElementById('authLogoutBtn');
+      if (isAuthenticated()) {
+        btn.textContent = `${state.studentId} (${state.cohort})`;
+        logoutBtn.classList.remove('hidden');
+      } else {
+        btn.textContent = 'Đăng nhập / ĐK';
+        logoutBtn.classList.add('hidden');
+      }
+    };
+
+    const openAuthModal = (mode = 'login') => {
+      authMode = mode;
+      document.getElementById('authStudentId').value = isAuthenticated() ? state.studentId : '';
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authError').classList.add('hidden');
+      const isLogin = mode === 'login';
+      document.getElementById('tabLoginBtn').className = isLogin ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600';
+      document.getElementById('tabRegisterBtn').className = !isLogin ? 'flex-1 py-2 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm' : 'flex-1 py-2 rounded-lg text-xs font-semibold text-slate-600';
+      document.getElementById('authSubmitBtn').textContent = isLogin ? 'Đăng nhập' : 'Tự đăng ký';
+      document.getElementById('authModal').classList.remove('hidden');
+    };
+
+    document.getElementById('authOpenBtn').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('closeAuthModalBtn').addEventListener('click', () => {
+      if (isAuthenticated()) {
+        document.getElementById('authModal').classList.add('hidden');
+      }
+    });
+    document.getElementById('tabLoginBtn').addEventListener('click', () => openAuthModal('login'));
+    document.getElementById('tabRegisterBtn').addEventListener('click', () => openAuthModal('register'));
+
+    document.getElementById('authLogoutBtn').addEventListener('click', () => {
+      state.studentId = '';
+      state.password = '';
+      state.statusMap = { CEA: {}, ET: {} };
+      state.electives = { CEA: {}, ET: {} };
+      sessionStorage.removeItem('see_iu_pw');
+      localStorage.removeItem('see_iu_student_id');
+      localStorage.removeItem('see_iu_status_map');
+      localStorage.removeItem('see_iu_electives');
+      updateAuthBtnLabel();
+      setAppVisibility(false);
+      openAuthModal('login');
+      showToast('Đã đăng xuất và làm sạch dữ liệu hiển thị.');
+    });
+
+    document.getElementById('authSubmitBtn').addEventListener('click', async () => {
+      const id = document.getElementById('authStudentId').value.trim().toUpperCase();
+      const pw = document.getElementById('authPassword').value;
+      const errEl = document.getElementById('authError');
+      errEl.classList.add('hidden');
+
+      if (!id || pw.length < 4) {
+        errEl.textContent = 'Vui lòng nhập MSSV và mật khẩu (>= 4 ký tự).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      // Khi đăng ký mới: luôn tạo dữ liệu TRẮNG (không copy dữ liệu của tài khoản đang mở trước đó)
+      const cleanMajor = (id.startsWith('EEAC') || id.startsWith('AC')) ? 'CEA'
+        : ((id.startsWith('EEET') || id.startsWith('ET') || id.startsWith('EE')) ? 'ET' : state.major);
+      const freshData = {
+        studentId: id,
+        major: cleanMajor,
+        cohort: state.cohort,
+        english: 'AE1',
+        statusMap: { CEA: {}, ET: {} },
+        electives: { CEA: {}, ET: {} },
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=${authMode}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: authMode,
+            studentId: id,
+            password: pw,
+            data: authMode === 'register' ? freshData : undefined
+          })
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          errEl.textContent = result.error || 'Có lỗi xảy ra.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        state.studentId = id;
+        state.password = pw;
+        sessionStorage.setItem('see_iu_pw', pw);
+        studentIdInput.value = id;
+
+        if (result.data && (!result.data.studentId || result.data.studentId.toUpperCase() === id)) {
+          const d = result.data;
+          state.major = d.major || cleanMajor;
+          state.cohort = d.cohort || state.cohort;
+          state.english = d.english || 'AE1';
+          state.statusMap = {
+            CEA: (d.statusMap && d.statusMap.CEA) || {},
+            ET: (d.statusMap && d.statusMap.ET) || {}
+          };
+          state.electives = {
+            CEA: (d.electives && d.electives.CEA) || {},
+            ET: (d.electives && d.electives.ET) || {}
+          };
+        } else {
+          // Tài khoản mới / chưa lưu gì trên Cloud / dữ liệu lệch MSSV -> reset sạch về rỗng
+          state.major = cleanMajor;
+          state.english = 'AE1';
+          state.statusMap = { CEA: {}, ET: {} };
+          state.electives = { CEA: {}, ET: {} };
+        }
+
+        document.getElementById('majorSelect').value = state.major;
+        document.getElementById('cohortSelect').value = state.cohort;
+        document.getElementById('englishSelect').value = state.english;
+        saveState();
+        updateAuthBtnLabel();
+        detectFromStudentId(id);
+        setAppVisibility(true);
+        render();
+        showToast(authMode === 'login' ? `Đã tải đúng dữ liệu của ${id}!` : `Đã tạo tài khoản mới sạch cho ${id}!`);
+      } catch (e) {
+        errEl.textContent = 'Không kết nối được server Vercel.';
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    // Admin Modal Logic
+    document.getElementById('adminOpenBtn').addEventListener('click', () => {
+      document.getElementById('adminMsg').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('hidden');
+    });
+    document.getElementById('loginAdminLink').addEventListener('click', () => {
+      document.getElementById('adminMsg').classList.add('hidden');
+      document.getElementById('adminModal').classList.remove('hidden');
+    });
+    document.getElementById('forgotPwBtn').addEventListener('click', () => {
+      const currentId = document.getElementById('authStudentId').value.trim().toUpperCase();
+      document.getElementById('forgotStudentId').value = currentId;
+      document.getElementById('forgotOtpInput').value = '';
+      document.getElementById('forgotNewPwInput').value = '';
+      document.getElementById('otpStep2').classList.add('hidden');
+      document.getElementById('forgotMsg').classList.add('hidden');
+      document.getElementById('forgotModal').classList.remove('hidden');
+    });
+    document.getElementById('closeForgotModalBtn').addEventListener('click', () => {
+      document.getElementById('forgotModal').classList.add('hidden');
+    });
+    document.getElementById('sendOtpBtn').addEventListener('click', async () => {
+      const studentId = document.getElementById('forgotStudentId').value.trim().toUpperCase();
+      const msg = document.getElementById('forgotMsg');
+      msg.classList.add('hidden');
+      if (!studentId) {
+        msg.textContent = 'Vui lòng nhập MSSV.';
+        msg.className = 'text-xs font-medium text-rose-600';
+        msg.classList.remove('hidden');
+        return;
+      }
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=request_reset`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'request_reset', studentId })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error);
+        msg.textContent = result.message;
+        msg.className = 'text-xs font-medium text-emerald-700';
+        msg.classList.remove('hidden');
+        document.getElementById('otpStep2').classList.remove('hidden');
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = 'text-xs font-medium text-rose-600';
+        msg.classList.remove('hidden');
+      }
+    });
+    document.getElementById('confirmResetBtn').addEventListener('click', async () => {
+      const studentId = document.getElementById('forgotStudentId').value.trim().toUpperCase();
+      const otp = document.getElementById('forgotOtpInput').value.trim();
+      const newPassword = document.getElementById('forgotNewPwInput').value;
+      const msg = document.getElementById('forgotMsg');
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=confirm_reset`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'confirm_reset', studentId, otp, newPassword })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error);
+        msg.textContent = result.message;
+        msg.className = 'text-xs font-medium text-emerald-700';
+        msg.classList.remove('hidden');
+        document.getElementById('authStudentId').value = studentId;
+        setTimeout(() => document.getElementById('forgotModal').classList.add('hidden'), 1500);
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = 'text-xs font-medium text-rose-600';
+        msg.classList.remove('hidden');
+      }
+    });
+    document.getElementById('closeAdminModalBtn').addEventListener('click', () => document.getElementById('adminModal').classList.add('hidden'));
+
+    document.getElementById('adminLoadStatsBtn').addEventListener('click', async () => {
+      const adminKey = document.getElementById('adminKeyInput').value;
+      const msg = document.getElementById('adminMsg');
+      msg.classList.add('hidden');
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=admin_stats&adminKey=${encodeURIComponent(adminKey)}`);
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error);
+        document.getElementById('adminTotalUsers').textContent = result.totalUsers;
+        document.getElementById('adminUserList').textContent = result.users.length ? result.users.join(', ') : 'Chưa có sinh viên nào.';
+        document.getElementById('adminStatsBox').classList.remove('hidden');
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = 'text-xs font-medium text-rose-600';
+        msg.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('adminResetBtn').addEventListener('click', async () => {
+      const adminKey = document.getElementById('adminKeyInput').value;
+      const studentId = document.getElementById('adminResetId').value.trim().toUpperCase();
+      const newPassword = document.getElementById('adminResetPw').value;
+      const msg = document.getElementById('adminMsg');
+      try {
+        const res = await fetch(`${CLOUD_API_URL}?action=admin_reset_password`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'admin_reset_password', adminKey, studentId, newPassword })
+        });
+        const result = await res.json();
+        if (!res.ok) throw new Error(result.error);
+        msg.textContent = result.message;
+        msg.className = 'text-xs font-medium text-emerald-700';
+        msg.classList.remove('hidden');
+      } catch (e) {
+        msg.textContent = e.message;
+        msg.className = 'text-xs font-medium text-rose-600';
+        msg.classList.remove('hidden');
+      }
+    });
+
+    // Major & English Selectors
+    document.getElementById('majorSelect').addEventListener('change', (e) => {
+      state.major = e.target.value;
+      saveState();
+      render();
+    });
+
+    document.getElementById('englishSelect').addEventListener('change', (e) => {
+      state.english = e.target.value;
+      saveState();
+      render();
+    });
+
+    // Search Input
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      render();
+    });
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200';
+        });
+        btn.className = 'filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
+        render();
+      });
+    });
+
+    // Quick Action: Tick đậu Năm 1
+    document.getElementById('checkYear1Btn').addEventListener('click', () => {
+      const semesters = CURRICULUM[state.major] || [];
+      if (!state.statusMap[state.major]) state.statusMap[state.major] = {};
+      semesters.slice(0, 2).forEach(sem => {
+        sem.courses.forEach(c => {
+          state.statusMap[state.major][c.code] = 'passed';
+        });
+      });
+      saveState();
+      render();
+      showToast('Đã tick đậu toàn bộ các môn Năm 1!');
+    });
+
+    // Quick Action: Xóa toàn bộ trạng thái
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      state.statusMap[state.major] = {};
+      state.electives[state.major] = {};
+      saveState();
+      render();
+      showToast('Đã xóa toàn bộ trạng thái môn học của ngành hiện tại.');
+    });
+
+    // Course Detail Modal Events
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalCloseFooterBtn').addEventListener('click', closeModal);
+    document.getElementById('courseModal').addEventListener('click', (e) => {
+      if (e.target.id === 'courseModal') closeModal();
+    });
+    document.querySelectorAll('.modal-status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!activeModalCode) return;
+        setCourseUserStatus(activeModalCode, btn.dataset.status);
+        openModal(activeModalCode);
+      });
+    });
+
+    updateAuthBtnLabel();
+    document.getElementById('majorSelect').value = state.major;
+    document.getElementById('englishSelect').value = state.english;
+    if (isAuthenticated()) {
+      setAppVisibility(true);
+      render();
+    } else {
+      // Chưa đăng nhập: xóa sạch dữ liệu cũ trên trình duyệt và hiện cổng Đăng nhập riêng
+      state.studentId = '';
+      state.statusMap = { CEA: {}, ET: {} };
+      state.electives = { CEA: {}, ET: {} };
+      localStorage.removeItem('see_iu_student_id');
+      localStorage.removeItem('see_iu_status_map');
+      localStorage.removeItem('see_iu_electives');
+      setAppVisibility(false);
+      openAuthModal('login');
+    }
+  </script>
+</body>
+</html>
