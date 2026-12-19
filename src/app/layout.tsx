@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Inter, Playfair_Display } from 'next/font/google';
-import './globals.css';
+import '~/frontend/styles/globals.css';
 
 const inter = Inter({
   subsets: ['latin', 'vietnamese'],
