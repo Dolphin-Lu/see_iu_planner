@@ -1,4 +1,4 @@
-import { ProgressController } from '~/server/controllers/ProgressController';
+import { ProgressController } from '~/backend/controllers/ProgressController';
 
 export async function GET(request: Request): Promise<Response> {
   const controller = ProgressController.create();
