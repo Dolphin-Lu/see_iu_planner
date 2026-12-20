@@ -5,30 +5,38 @@ export interface MailResult {
   errorText: string;
 }
 
-export class ResendMailer {
+const BREVO_SEND_URL = 'https://api.brevo.com/v3/smtp/email';
+const SEND_TIMEOUT_MS = 10000;
+
+export class BrevoMailer {
   constructor(
     private readonly apiKey: string,
-    private readonly fromEmail: string,
+    private readonly senderEmail: string,
+    private readonly senderName: string,
   ) {}
 
   isConfigured(): boolean {
-    return Boolean(this.apiKey);
+    const hasKey = Boolean(this.apiKey);
+    const hasSender = Boolean(this.senderEmail);
+    return hasKey && hasSender;
   }
 
   async sendOtp(email: string, studentId: string, otp: string): Promise<MailResult> {
     const payload = {
-      from: this.fromEmail,
-      to: [email],
+      sender: { name: this.senderName, email: this.senderEmail },
+      to: [{ email }],
       subject: `[SEE-IU Planner] Mã OTP đặt lại mật khẩu (${otp})`,
-      html: this.buildHtml(studentId, otp),
+      htmlContent: this.buildHtml(studentId, otp),
     };
-    const response = await fetch('https://api.resend.com/emails', {
+    const response = await fetch(BREVO_SEND_URL, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${this.apiKey}`,
-        'Content-Type': 'application/json',
+        'api-key': this.apiKey,
+        accept: 'application/json',
+        'content-type': 'application/json',
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     if (response.ok) {
       return { ok: true, errorText: '' };

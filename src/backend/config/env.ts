@@ -63,12 +63,18 @@ export class Env {
     return trimmed.filter((part) => part.length > 0);
   }
 
-  static get resendApiKey(): string {
-    return process.env.RESEND_API_KEY || '';
+  static get brevoApiKey(): string {
+    const primary = process.env.BREVO_API_KEY;
+    const fallback = process.env.BREVO_API;
+    return primary || fallback || '';
   }
 
-  static get resendFromEmail(): string {
-    return process.env.RESEND_FROM_EMAIL || 'SEE-IU Planner <onboarding@resend.dev>';
+  static get brevoSenderEmail(): string {
+    return process.env.BREVO_SENDER_EMAIL || '';
+  }
+
+  static get brevoSenderName(): string {
+    return process.env.BREVO_SENDER_NAME || 'SEE-IU Planner';
   }
 
   static get geminiApiKey(): string {

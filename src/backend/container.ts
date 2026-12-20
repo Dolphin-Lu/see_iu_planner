@@ -13,7 +13,7 @@ import { CorsPolicy } from '~/backend/infra/http/CorsPolicy';
 import { HttpResponder } from '~/backend/infra/http/HttpResponder';
 import { RequestAuthenticator } from '~/backend/infra/http/RequestAuthenticator';
 import { PasswordHasher } from '~/backend/infra/PasswordHasher';
-import { ResendMailer } from '~/backend/infra/ResendMailer';
+import { BrevoMailer } from '~/backend/infra/BrevoMailer';
 import type { ExtractionQuotaRepository } from '~/backend/repositories/ExtractionQuotaRepository';
 import type { ExtractionRepository } from '~/backend/repositories/ExtractionRepository';
 import { KeyValueExtractionQuotaRepository } from '~/backend/repositories/KeyValueExtractionQuotaRepository';
@@ -85,7 +85,7 @@ export class Container {
     const authenticator = new RequestAuthenticator(sessions, cookies);
     const responder = new HttpResponder(sessions, cookies, cors);
     const authService = new AuthService(users, progressRepo, new PasswordHasher(), attemptRepo, sessions);
-    const mailer = new ResendMailer(Env.resendApiKey, Env.resendFromEmail);
+    const mailer = new BrevoMailer(Env.brevoApiKey, Env.brevoSenderEmail, Env.brevoSenderName);
     const otpService = new OtpService(otpRepo, users, mailer, authService);
     const adminService = new AdminService(users, authService);
     const progressService = new ProgressService(progressRepo);

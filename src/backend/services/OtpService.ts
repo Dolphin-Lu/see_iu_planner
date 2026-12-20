@@ -3,7 +3,7 @@ import { passwordReset as resetErrors } from '~/backend/constants/errors';
 import { AppError } from '~/backend/errors/AppError';
 import type { OtpRepository } from '~/backend/repositories/OtpRepository';
 import type { UserRepository } from '~/backend/repositories/UserRepository';
-import type { ResendMailer } from '~/backend/infra/ResendMailer';
+import type { BrevoMailer } from '~/backend/infra/BrevoMailer';
 import type { AuthService } from './AuthService';
 import type { ApiResult } from '~/shared/types/api';
 
@@ -11,7 +11,7 @@ export class OtpService {
   constructor(
     private readonly otps: OtpRepository,
     private readonly users: UserRepository,
-    private readonly mailer: ResendMailer,
+    private readonly mailer: BrevoMailer,
     private readonly auth: AuthService,
   ) {}
 

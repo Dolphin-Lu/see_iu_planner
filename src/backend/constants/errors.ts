@@ -52,7 +52,7 @@ export const passwordReset = {
   MAIL_NOT_CONFIGURED: {
     statusCode: 500,
     code: 'RESET_MAIL_NOT_CONFIGURED',
-    message: 'Chưa cấu hình RESEND_API_KEY trên Vercel để gửi email tự động.',
+    message: 'Chưa cấu hình BREVO_API_KEY và BREVO_SENDER_EMAIL trên Vercel để gửi email tự động.',
   },
   notRegistered: (studentId: string): ErrorDefinition => ({
     statusCode: 404,
