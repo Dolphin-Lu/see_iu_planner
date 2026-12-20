@@ -1,11 +1,10 @@
 import { getApi, postApi } from '~/frontend/lib/apiClient';
 import type { ApiCallResult } from '~/shared/types/api';
 
-export function loadAdminStats(adminKey: string): Promise<ApiCallResult> {
-  const encodedKey = encodeURIComponent(adminKey);
-  return getApi('admin_stats', `&adminKey=${encodedKey}`);
+export function loadAdminStats(): Promise<ApiCallResult> {
+  return getApi('admin_stats', '');
 }
 
-export function resetStudentPassword(adminKey: string, studentId: string, newPassword: string): Promise<ApiCallResult> {
-  return postApi('admin_reset_password', { action: 'admin_reset_password', adminKey, studentId, newPassword });
+export function resetStudentPassword(studentId: string, newPassword: string): Promise<ApiCallResult> {
+  return postApi('admin_reset_password', { action: 'admin_reset_password', studentId, newPassword });
 }

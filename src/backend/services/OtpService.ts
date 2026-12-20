@@ -1,7 +1,9 @@
 import 'server-only';
-import type { OtpRepository } from '../repositories/OtpRepository';
-import type { UserRepository } from '../repositories/UserRepository';
-import type { ResendMailer } from '../infra/ResendMailer';
+import { passwordReset as resetErrors } from '~/backend/constants/errors';
+import { AppError } from '~/backend/errors/AppError';
+import type { OtpRepository } from '~/backend/repositories/OtpRepository';
+import type { UserRepository } from '~/backend/repositories/UserRepository';
+import type { ResendMailer } from '~/backend/infra/ResendMailer';
 import type { AuthService } from './AuthService';
 import type { ApiResult } from '~/shared/types/api';
 
@@ -15,21 +17,21 @@ export class OtpService {
 
   async requestReset(studentId: string): Promise<ApiResult> {
     if (!studentId) {
-      return this.fail(400, 'Vui lòng nhập MSSV.');
+      throw new AppError(resetErrors.STUDENT_ID_REQUIRED);
     }
     const existing = await this.users.findAuth(studentId);
     if (!existing) {
-      return this.fail(404, `MSSV ${studentId} chưa đăng ký tài khoản.`);
+      throw new AppError(resetErrors.notRegistered(studentId));
     }
     const otp = this.generateOtp();
     const email = `${studentId.toLowerCase()}@student.hcmiu.edu.vn`;
     await this.otps.save(studentId, { otp, email });
     if (!this.mailer.isConfigured()) {
-      return this.fail(500, 'Chưa cấu hình RESEND_API_KEY trên Vercel để gửi email tự động.');
+      throw new AppError(resetErrors.MAIL_NOT_CONFIGURED);
     }
     const mailResult = await this.mailer.sendOtp(email, studentId, otp);
     if (!mailResult.ok) {
-      return this.fail(500, `Không gửi được email OTP: ${mailResult.errorText}`);
+      throw new AppError(resetErrors.mailFailed(mailResult.errorText));
     }
     const message = `Đã gửi mã OTP 6 số về ${email}. Hãy kiểm tra hộp thư (cả Spam).`;
     return { status: 200, body: { ok: true, message } };
@@ -37,15 +39,15 @@ export class OtpService {
 
   async confirmReset(studentId: string, otp: string, newPassword: string): Promise<ApiResult> {
     if (!studentId || !otp || newPassword.length < 4) {
-      return this.fail(400, 'Vui lòng nhập đầy đủ MSSV, mã OTP và mật khẩu mới (>= 4 ký tự).');
+      throw new AppError(resetErrors.CONFIRM_INVALID);
     }
     const otpRecord = await this.otps.find(studentId);
     if (!otpRecord || String(otpRecord.otp) !== otp) {
-      return this.fail(400, 'Mã OTP không đúng hoặc đã hết hạn (10 phút).');
+      throw new AppError(resetErrors.OTP_WRONG);
     }
     const changed = await this.auth.changePassword(studentId, newPassword);
     if (!changed) {
-      return this.fail(404, `Không tìm thấy tài khoản ${studentId}.`);
+      throw new AppError(resetErrors.accountNotFound(studentId));
     }
     await this.otps.remove(studentId);
     const message = `Đặt lại mật khẩu thành công cho ${studentId}! Bạn có thể đăng nhập ngay.`;
@@ -56,9 +58,5 @@ export class OtpService {
   private generateOtp(): string {
     const randomNumber = Math.floor(100000 + Math.random() * 900000);
     return String(randomNumber);
-  }
-
-  private fail(status: number, error: string): ApiResult {
-    return { status, body: { ok: false, error } };
   }
 }

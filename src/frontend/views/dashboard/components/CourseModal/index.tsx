@@ -11,8 +11,8 @@ import {
   MODAL_TOGGLE_ACTIVE_CLASSES,
   MODAL_TOGGLE_BASE,
   MODAL_TOGGLE_BUTTONS,
-} from '../../constants';
-import { useCurriculum } from '../../hooks';
+} from '~/frontend/views/dashboard/constants';
+import { useCurriculum } from '~/frontend/views/dashboard/hooks';
 
 export function CourseModal() {
   const code = useUiStore((state) => state.openCourseCode);

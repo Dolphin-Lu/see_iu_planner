@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import type { ChangeEvent } from 'react';
 import type { CourseStatusFilter } from '~/frontend/types/course';
-import { FILTER_OPTIONS, GENERIC_IDLE_CLASS } from '../../constants';
-import type { FilterOption } from '../../constants';
+import { FILTER_OPTIONS, GENERIC_IDLE_CLASS } from '~/frontend/views/dashboard/constants';
+import type { FilterOption } from '~/frontend/views/dashboard/constants';
 
 interface SearchFilterBarProps {
   search: string;

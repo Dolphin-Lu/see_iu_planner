@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { HERO_DOTS, type HeroDotData } from '../../constants';
+import { HERO_DOTS, type HeroDotData } from '~/frontend/views/landing/constants';
 
 function renderDot(dot: HeroDotData, index: number) {
   const style = {

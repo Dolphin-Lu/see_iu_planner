@@ -1,23 +1,21 @@
 import 'server-only';
-import type { ProgressRepository } from '../repositories/ProgressRepository';
-import type { AuthService } from './AuthService';
-import type { ApiResult, ProgressData } from '~/shared/types/api';
+import { progress as progressErrors } from '~/backend/constants/errors';
+import { AppError } from '~/backend/errors/AppError';
+import type { ProgressRepository } from '~/backend/repositories/ProgressRepository';
+import type { ApiResult, ProgressData, SessionSubject } from '~/shared/types/api';
 
 export class ProgressService {
-  constructor(
-    private readonly progress: ProgressRepository,
-    private readonly auth: AuthService,
-  ) {}
+  constructor(private readonly progress: ProgressRepository) {}
 
-  async save(studentId: string, password: string, payload: ProgressData): Promise<ApiResult> {
-    if (!studentId || !password) {
-      return { status: 400, body: { ok: false, error: 'Thiếu MSSV hoặc mật khẩu để xác thực khi lưu.' } };
+  // MSSV chi lay tu token. claimedStudentIds la MSSV client tu khai (body / data): khac token thi 403.
+  async save(subject: SessionSubject, claimedStudentIds: string[], payload: ProgressData): Promise<ApiResult> {
+    for (const claimed of claimedStudentIds) {
+      if (claimed && claimed !== subject.studentId) {
+        throw new AppError(progressErrors.FOREIGN_STUDENT);
+      }
     }
-    const verified = await this.auth.verifyPassword(studentId, password);
-    if (!verified) {
-      return { status: 401, body: { ok: false, error: 'Xác thực thất bại. Vui lòng đăng nhập lại.' } };
-    }
-    await this.progress.save(studentId, payload);
+    const ownPayload: ProgressData = { ...payload, studentId: subject.studentId };
+    await this.progress.save(subject.studentId, ownPayload);
     return { status: 200, body: { ok: true } };
   }
 

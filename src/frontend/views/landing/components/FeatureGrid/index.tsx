@@ -1,3 +1,5 @@
+import { Reveal } from '~/frontend/components/Reveal';
+
 interface Feature {
   number: string;
   title: string;
@@ -11,13 +13,16 @@ const FEATURES: Feature[] = [
   { number: '04', title: 'Môn đủ điều kiện', description: 'Lọc ngay những môn bạn đã đủ tiên quyết để đăng ký kỳ tới.' },
 ];
 
-function renderFeature(feature: Feature) {
+function renderFeature(feature: Feature, index: number) {
+  const delayClassName = `reveal-delay-${index % 4}`;
   return (
-    <div key={feature.number} className="bg-surface border border-border rounded-card p-6 flex flex-col gap-2.5">
-      <span className="size-10 rounded-cell bg-accent-soft text-accent-text grid place-items-center font-bold">{feature.number}</span>
-      <h3 className="m-0 text-lg font-semibold">{feature.title}</h3>
-      <p className="m-0 text-body-sm leading-relaxed text-text-muted">{feature.description}</p>
-    </div>
+    <Reveal key={feature.number} className={`h-full ${delayClassName}`}>
+      <div className="card-hover h-full bg-surface border border-border rounded-card p-6 flex flex-col gap-2.5">
+        <span className="size-10 rounded-cell bg-accent-soft text-accent-text grid place-items-center font-bold">{feature.number}</span>
+        <h3 className="m-0 text-lg font-semibold">{feature.title}</h3>
+        <p className="m-0 text-body-sm leading-relaxed text-text-muted">{feature.description}</p>
+      </div>
+    </Reveal>
   );
 }
 

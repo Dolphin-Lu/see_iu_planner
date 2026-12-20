@@ -1,9 +1,10 @@
 'use client';
 
 import { CourseCard } from '~/frontend/components/CourseCard';
+import { Reveal } from '~/frontend/components/Reveal';
 import type { CourseStatusFilter, ResolvedCourse, Semester } from '~/frontend/types/course';
 import { getCourseStatus, getSlotPool, getSlotSelection, isGeneralSlot, matchesCourseFilter, resolveSemester, sumCredits } from '~/frontend/utils';
-import { SemesterColumn } from '../SemesterColumn';
+import { SemesterColumn } from '~/frontend/views/dashboard/components/SemesterColumn';
 
 interface CurriculumGridProps {
   semesters: Semester[];
@@ -34,18 +35,19 @@ export function CurriculumGrid({
     const cardKey = course.isSlot ? slotCode : course.code;
     const electivePool = course.isSlot ? getSlotPool(major, slotCode) : [];
     return (
-      <CourseCard
-        key={cardKey}
-        course={course}
-        info={info}
-        statuses={statuses}
-        electivePool={electivePool}
-        selectedElective={getSlotSelection(selections, slotCode)}
-        isGeneralSlot={isGeneralSlot(slotCode)}
-        onSetStatus={onSetStatus}
-        onElectiveChange={onElectiveChange}
-        onOpenDetail={onOpenDetail}
-      />
+      <Reveal key={cardKey} className="grid">
+        <CourseCard
+          course={course}
+          info={info}
+          statuses={statuses}
+          electivePool={electivePool}
+          selectedElective={getSlotSelection(selections, slotCode)}
+          isGeneralSlot={isGeneralSlot(slotCode)}
+          onSetStatus={onSetStatus}
+          onElectiveChange={onElectiveChange}
+          onOpenDetail={onOpenDetail}
+        />
+      </Reveal>
     );
   };
 

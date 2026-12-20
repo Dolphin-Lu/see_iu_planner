@@ -9,10 +9,9 @@ import { AuthForm } from './components/AuthForm';
 interface LoginScreenProps {
   auth: UseAuthResult;
   onForgotPassword: () => void;
-  onOpenAdmin: () => void;
 }
 
-export function LoginScreen({ auth, onForgotPassword, onOpenAdmin }: LoginScreenProps) {
+export function LoginScreen({ auth, onForgotPassword }: LoginScreenProps) {
   const isOpen = auth.isModalOpen;
   const closeModal = auth.closeModal;
 
@@ -28,10 +27,7 @@ export function LoginScreen({ auth, onForgotPassword, onOpenAdmin }: LoginScreen
       </div>
       <AuthForm auth={auth} onForgotPassword={onForgotPassword} />
       <p className="px-6 pb-5 text-xs text-text-muted">
-        Mỗi sinh viên có dữ liệu riêng biệt và được bảo mật bằng mật khẩu trên Cloud.{' '}
-        <button id="loginAdminLink" type="button" onClick={onOpenAdmin} className="ml-1 text-primary hover:text-accent-text underline">
-          Quản trị (Admin)
-        </button>
+        Mỗi sinh viên có dữ liệu riêng biệt và được bảo mật bằng mật khẩu trên Cloud.
       </p>
     </Modal>
   );

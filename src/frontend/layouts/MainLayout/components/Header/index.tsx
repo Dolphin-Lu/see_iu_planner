@@ -4,7 +4,6 @@ export interface HeaderProps {
   authLabel: string;
   onCloudSave: () => void;
   onOpenAuth: () => void;
-  onOpenAdmin: () => void;
 }
 
 interface HeaderViewProps extends HeaderProps {
@@ -57,14 +56,6 @@ export function Header(props: HeaderViewProps) {
               className="py-2 px-3 text-xs font-semibold rounded-button bg-transparent hover:bg-on-primary/10 border border-on-primary/30 text-on-primary transition truncate max-w-32 sm:max-w-none"
             >
               {props.authLabel}
-            </button>
-            <button
-              id="adminOpenBtn"
-              onClick={props.onOpenAdmin}
-              className="py-2 px-2 text-xs font-semibold rounded-button bg-transparent hover:bg-on-primary/10 border border-on-primary/20 text-on-primary-muted hover:text-on-primary transition"
-              title="Quản trị (Admin)"
-            >
-              Admin
             </button>
           </div>
         </div>
