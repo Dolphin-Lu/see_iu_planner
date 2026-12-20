@@ -1,16 +1,14 @@
-import { ProgressController } from '~/backend/controllers/ProgressController';
+import { Container } from '~/backend/container';
+import { withErrorHandler } from '~/backend/infra/http/withErrorHandler';
 
-export async function GET(request: Request): Promise<Response> {
-  const controller = ProgressController.create();
-  return controller.handle(request);
-}
+export const GET = withErrorHandler(async (request) => {
+  return Container.get().progressRouter.handle(request);
+});
 
-export async function POST(request: Request): Promise<Response> {
-  const controller = ProgressController.create();
-  return controller.handle(request);
-}
+export const POST = withErrorHandler(async (request) => {
+  return Container.get().progressRouter.handle(request);
+});
 
-export async function OPTIONS(): Promise<Response> {
-  const controller = ProgressController.create();
-  return controller.handleOptions();
-}
+export const OPTIONS = withErrorHandler(async (request) => {
+  return Container.get().progressRouter.handleOptions(request);
+});

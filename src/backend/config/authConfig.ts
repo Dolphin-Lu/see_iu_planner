@@ -1,0 +1,14 @@
+export const ACCESS_COOKIE_NAME = 'see_iu_at';
+export const REFRESH_COOKIE_NAME = 'see_iu_rt';
+export const ACCESS_COOKIE_PATH = '/';
+export const REFRESH_COOKIE_PATH = '/api/progress';
+export const ACCESS_TTL_SECONDS = 900;
+export const REFRESH_TTL_SECONDS = 604800;
+export const ACCESS_TOKEN_LIFETIME = '15m';
+export const REFRESH_TOKEN_BYTES = 32;
+export const MAX_LOGIN_FAILURES = 5;
+export const LOGIN_LOCK_SECONDS = 900;
+export const MIN_JWT_SECRET_LENGTH = 32;
+export const OTP_TTL_SECONDS = 600;
+export const STUDENT_ID_PATTERN = /^[A-Z0-9]{4,20}$/;
+export const MAX_PASSWORD_LENGTH = 128;

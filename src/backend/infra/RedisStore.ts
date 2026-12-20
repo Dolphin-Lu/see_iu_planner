@@ -30,6 +30,10 @@ export class RedisStore implements KeyValueStore {
     await this.redis.sadd(key, member);
   }
 
+  async srem(key: string, member: string): Promise<void> {
+    await this.redis.srem(key, member);
+  }
+
   async smembers(key: string): Promise<string[]> {
     const members = await this.redis.smembers(key);
     return members;

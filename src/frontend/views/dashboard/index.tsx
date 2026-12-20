@@ -22,7 +22,7 @@ export function DashboardView({ headerProps, detection }: DashboardViewProps) {
   const curriculum = dashboard.curriculum;
 
   return (
-    <div className="flex-1 flex flex-col landing-fade-in">
+    <>
       <MainLayout isHidden={false} headerProps={headerProps}>
         <SettingsBar {...dashboard.settingsBarProps} />
         <EnglishNotice english={dashboard.english} />
@@ -49,6 +49,6 @@ export function DashboardView({ headerProps, detection }: DashboardViewProps) {
         />
       </MainLayout>
       <CourseModal />
-    </div>
+    </>
   );
 }

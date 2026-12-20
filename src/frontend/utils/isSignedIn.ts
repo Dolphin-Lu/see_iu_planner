@@ -1,3 +1,3 @@
-export function isSignedIn(studentId: string, password: string): boolean {
-  return Boolean(studentId && password);
+export function isSignedIn(studentId: string, isAuthenticated: boolean): boolean {
+  return Boolean(studentId && isAuthenticated);
 }

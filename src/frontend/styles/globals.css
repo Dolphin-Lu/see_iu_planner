@@ -52,10 +52,64 @@
 
   --color-overlay: rgb(11 31 58 / 0.5);
 
+  /* Trang Vẽ sơ đồ: màu nhóm môn (nhạt, khác màu trạng thái đậu/rớt/đủ ĐK). */
+  --color-cat-general: #FFF1CC;
+  --color-cat-general-border: #EBD58F;
+  --color-cat-major: #E3E8FF;
+  --color-cat-major-border: #B8C2F2;
+  --color-cat-skill: #D9F2EC;
+  --color-cat-skill-border: #9FD8C9;
+  --color-cat-lab_project: #F1E2F8;
+  --color-cat-lab_project-border: #D6B4E6;
+  --color-cat-language: #EAF3C9;
+  --color-cat-language-border: #C6D98D;
+  --color-cat-non_accumulated: #EFE8DF;
+  --color-cat-non_accumulated-border: #D3C7B6;
+  --color-cat-elective: #D6EFF5;
+  --color-cat-elective-border: #A0D3DF;
+  --color-cat-other: #F0F1F4;
+  --color-cat-other-border: #D0D4DC;
+
+  /* Hover sơ đồ: môn song hành dùng hồng nhạt riêng. */
+  --color-corequisite: #B4366B;
+  --color-corequisite-soft: #FBE3EE;
+  --color-diagram-line: #8791A3;
+  --diagram-dim-opacity: 0.28;
+  --diagram-unlock-opacity: 0.6;
+  --diagram-hidden-opacity: 0.06;
+
+  /* Trang thời khóa biểu: nền kem, bảng, 9 màu pastel lấy từ ảnh mẫu. */
+  --color-tt-bg: #F8F3E4;
+  --color-tt-header-bg: #F1E7D0;
+  --color-tt-line: #E3D8BE;
+  --color-tt-line-strong: #BFAE86;
+  --color-tt-text: #111111;
+  --color-tt-cell-1: #8DB9E6;
+  --color-tt-cell-2: #A9C98A;
+  --color-tt-cell-3: #F5DD7E;
+  --color-tt-cell-4: #A5E0A8;
+  --color-tt-cell-5: #7CC8B8;
+  --color-tt-cell-6: #8DD8D8;
+  --color-tt-cell-7: #9A98DC;
+  --color-tt-cell-8: #F9A98B;
+  --color-tt-cell-9: #A4D4F0;
+  --timetable-period-width: 5rem;
+  --timetable-col-width: 8rem;
+  --timetable-row-height: 3.5rem;
+
+  /* Thanh bên: thu gọn chỉ còn icon (bội số 4), mở rộng khi hover/focus/chạm. */
+  --sidebar-rail-width: 3rem;
+  --sidebar-open-width: 15rem;
+
+  /* Hover thẻ: viền cam nhạt + vòng sáng mềm */
+  --color-card-hover-border: rgb(255 106 43 / 0.5);
+  --color-card-hover-ring: rgb(255 106 43 / 0.14);
+
   /* Bóng đổ */
   --shadow-sm: 0 1px 2px 0 rgb(11 31 58 / 0.05);
   --shadow-card: 0 1px 2px 0 rgb(11 31 58 / 0.05), 0 1px 3px 0 rgb(11 31 58 / 0.05);
   --shadow-pop: 0 10px 25px -5px rgb(11 31 58 / 0.1), 0 8px 10px -6px rgb(11 31 58 / 0.05);
+  --shadow-card-hover: 0 0 0 4px var(--color-card-hover-ring), 0 10px 25px -5px rgb(11 31 58 / 0.1);
   --shadow-modal: 0 25px 50px -12px rgb(11 31 58 / 0.3);
 
   /* Bo góc: thẻ 14 · ô con 10 · nút 8 */
@@ -68,6 +122,9 @@
   --duration-base: 200ms;
   --duration-slow: 600ms;
   --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --card-hover-lift: -4px;
+  --reveal-distance: 14px;
+  --reveal-stagger: 80ms;
 
   --font-sans: var(--font-inter), 'Inter', sans-serif;
   --font-serif: var(--font-playfair), Georgia, serif;
@@ -102,6 +159,13 @@
   --text-4xl--line-height: 2.5rem;
 }
 
+/* Thanh bên rộng hơn một chút từ màn hình vừa trở lên (md = 48rem). */
+@media (min-width: 48rem) {
+  :root {
+    --sidebar-rail-width: 3.5rem;
+  }
+}
+
 /* Giữ mặc định Tailwind v3 (bản cũ dùng CDN v3) để giao diện không lệch. */
 @layer base {
   *,
@@ -112,8 +176,22 @@
     border-color: var(--color-border);
   }
 
+  /* Bàn tay khi hover vào thứ bấm được, áp dụng toàn dự án. */
+  a[href],
   button:not(:disabled),
-  [role="button"]:not(:disabled) {
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  [role="link"],
+  label[for],
+  select:not(:disabled),
+  summary,
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="submit"]:not(:disabled),
+  input[type="button"]:not(:disabled),
+  input[type="reset"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  input[type="range"]:not(:disabled) {
     cursor: pointer;
   }
 
@@ -139,6 +217,37 @@ body {
 .course-card:hover {
   transform: translateY(-2px);
   box-shadow: var(--shadow-pop);
+}
+
+/* Hover dùng chung cho thẻ: nhích lên, viền cam nhạt, bóng mềm. Không đổi kích thước nên không làm xô bố cục. */
+.card-hover {
+  transition:
+    transform var(--duration-base) var(--ease-soft),
+    box-shadow var(--duration-base) var(--ease-soft),
+    border-color var(--duration-base) var(--ease-soft);
+}
+
+/* Thẻ có hiệu ứng hover cũng hiện bàn tay. */
+.card-hover {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .card-hover:hover {
+    transform: translateY(var(--card-hover-lift));
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--color-card-hover-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-hover {
+    transition: none;
+  }
+
+  .card-hover:hover {
+    transform: none;
+  }
 }
 
 /* Custom scrollbar */
@@ -336,4 +445,99 @@ body {
   .landing-pop {
     animation: none;
   }
+}
+
+/* Hiệu ứng mặc định khi cuộn tới: mờ + trượt nhẹ lên, chạy một lần. Dùng chung landing và thẻ dashboard. */
+.reveal {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance));
+  transition:
+    opacity var(--duration-base) var(--ease-soft),
+    transform var(--duration-base) var(--ease-soft);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* So le giữa các thẻ cùng hàng: bước trễ lấy từ token --reveal-stagger. */
+.reveal-delay-1 {
+  transition-delay: calc(var(--reveal-stagger) * 1);
+}
+
+.reveal-delay-2 {
+  transition-delay: calc(var(--reveal-stagger) * 2);
+}
+
+.reveal-delay-3 {
+  transition-delay: calc(var(--reveal-stagger) * 3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* Vẽ sơ đồ: chuyển động nhẹ khi rê chuột; tắt khi máy bật giảm chuyển động. */
+.diagram-cell {
+  transition:
+    opacity var(--duration-base) var(--ease-soft),
+    border-color var(--duration-base) var(--ease-soft),
+    background-color var(--duration-base) var(--ease-soft);
+}
+
+.diagram-arrow {
+  transition: opacity var(--duration-base) var(--ease-soft);
+}
+
+@keyframes diagram-progress-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+.diagram-progress-bar {
+  animation: diagram-progress-slide 1.4s var(--ease-soft) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-cell,
+  .diagram-arrow {
+    transition: none;
+  }
+
+  .diagram-progress-bar {
+    animation: none;
+  }
+}
+
+/* Thời khóa biểu: lưới Thứ x Tiết; ô môn đặt bằng gridRow/gridColumn. Ô vuông nền vẽ bằng SVG data-URI. */
+.timetable-paper {
+  background-color: var(--color-tt-bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M24 0H0V24' fill='none' stroke='%23E8E0CB' stroke-width='1'/%3E%3C/svg%3E");
+}
+
+.timetable-grid {
+  display: grid;
+  grid-template-columns: var(--timetable-period-width) repeat(var(--timetable-day-count), minmax(var(--timetable-col-width), 1fr));
+  grid-auto-rows: var(--timetable-row-height);
+}
+
+.timetable-sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+}
+
+.timetable-sticky-row {
+  position: sticky;
+  top: 0;
+  z-index: 3;
 }

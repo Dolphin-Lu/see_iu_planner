@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useAdmin, useAuth, useCloudSync, useEscapeListener, useForgotPassword, useStudentIdDetection } from '~/frontend/hooks';
-import type { StudentIdDetection, UseAdminResult, UseAuthResult, UseForgotPasswordResult } from '~/frontend/hooks';
+import { useCallback, useLayoutEffect, useState } from 'react';
+import { useAuthStore } from '~/frontend/store';
+import { useAuth, useCloudSync, useEscapeListener, useForgotPassword, useStudentIdDetection } from '~/frontend/hooks';
+import type { StudentIdDetection, UseAuthResult, UseForgotPasswordResult } from '~/frontend/hooks';
 import type { HeaderProps } from '~/frontend/layouts/MainLayout';
 
 export interface UseHomeResult {
   isReady: boolean;
   detection: StudentIdDetection;
   auth: UseAuthResult;
-  admin: UseAdminResult;
   forgot: UseForgotPasswordResult;
   headerProps: HeaderProps;
   openLogin: () => void;
@@ -16,11 +16,10 @@ export interface UseHomeResult {
 }
 
 export function useHome(): UseHomeResult {
-  const [isReady, setReady] = useState(false);
+  const [isReady, setReady] = useState(() => useAuthStore.getState().isReady);
   const detection = useStudentIdDetection();
   const auth = useAuth(detection);
-  const cloud = useCloudSync(auth.openModal);
-  const admin = useAdmin();
+  const cloud = useCloudSync(auth.openModal, auth.expireSession);
   const setAuthStudentId = auth.setStudentIdValue;
   const initializeAuth = auth.initialize;
 
@@ -34,10 +33,9 @@ export function useHome(): UseHomeResult {
   );
   const forgot = useForgotPassword(handleResetConfirmed);
 
-  useEffect(() => {
-    initializeAuth();
-    setReady(true);
-    // Chỉ chạy một lần sau khi mount: lúc này mới được đọc localStorage.
+  useLayoutEffect(() => {
+    initializeAuth().then(() => setReady(true));
+    // Chạy một lần sau mount nhưng trước lần vẽ đầu của trình duyệt: đọc localStorage không gây nhảy hình.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -45,12 +43,11 @@ export function useHome(): UseHomeResult {
     authLabel: auth.authLabel,
     onCloudSave: () => cloud.save(false),
     onOpenAuth: () => auth.openModal('login'),
-    onOpenAdmin: admin.open,
   };
 
   const openLogin = () => auth.openModal('login');
   const openRegister = () => auth.openModal('register');
   const openForgotPassword = () => forgot.open(auth.studentIdValue);
 
-  return { isReady, detection, auth, admin, forgot, headerProps, openLogin, openRegister, openForgotPassword };
+  return { isReady, detection, auth, forgot, headerProps, openLogin, openRegister, openForgotPassword };
 }
