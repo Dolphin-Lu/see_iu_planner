@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { TITLE_FIRST_LINE, TITLE_LAST_WORD, TITLE_SECOND_LINE, TITLE_WORD_STEP_SECONDS } from '../../constants';
+import { TITLE_FIRST_LINE, TITLE_LAST_WORD, TITLE_SECOND_LINE, TITLE_WORD_STEP_SECONDS } from '~/frontend/views/landing/constants';
 
 function getDelayStyle(wordIndex: number): CSSProperties {
   const delaySeconds = wordIndex * TITLE_WORD_STEP_SECONDS;

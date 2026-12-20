@@ -1,0 +1,1 @@
+export { isActivePath } from './isActivePath';

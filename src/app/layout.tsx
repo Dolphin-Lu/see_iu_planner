@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { Inter, Playfair_Display } from 'next/font/google';
+import { AppShell } from '~/frontend/layouts/AppShell';
 import '~/frontend/styles/globals.css';
 
 const inter = Inter({
@@ -22,7 +23,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi" className={`${inter.variable} ${playfair.variable}`}>
-      <body className="font-sans bg-bg text-text min-h-screen flex flex-col">{children}</body>
+      <body className="font-sans bg-bg text-text min-h-screen flex flex-col">
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }

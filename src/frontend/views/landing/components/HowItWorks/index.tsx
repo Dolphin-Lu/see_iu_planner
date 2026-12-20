@@ -1,3 +1,5 @@
+import { Reveal } from '~/frontend/components/Reveal';
+
 interface Step {
   number: string;
   title: string;
@@ -10,13 +12,16 @@ const STEPS: Step[] = [
   { number: '3', title: 'Xem môn đủ điều kiện', description: 'Bộ lọc “Đủ ĐK học” cho biết kỳ này đăng ký được gì.' },
 ];
 
-function renderStep(step: Step) {
+function renderStep(step: Step, index: number) {
+  const delayClassName = `reveal-delay-${index % 4}`;
   return (
-    <div key={step.number} className="flex flex-col gap-2.5 border-t-2 border-primary pt-5">
-      <span className="font-serif text-step text-accent-text">{step.number}</span>
-      <h3 className="m-0 text-lg font-semibold">{step.title}</h3>
-      <p className="m-0 text-body-sm leading-relaxed text-text-muted">{step.description}</p>
-    </div>
+    <Reveal key={step.number} className={`h-full ${delayClassName}`}>
+      <div className="h-full flex flex-col gap-2.5 border-t-2 border-primary pt-5">
+        <span className="font-serif text-step text-accent-text">{step.number}</span>
+        <h3 className="m-0 text-lg font-semibold">{step.title}</h3>
+        <p className="m-0 text-body-sm leading-relaxed text-text-muted">{step.description}</p>
+      </div>
+    </Reveal>
   );
 }
 

@@ -9,5 +9,6 @@ export interface KeyValueStore {
   set(key: string, value: unknown, options?: SetOptions): Promise<void>;
   del(key: string): Promise<void>;
   sadd(key: string, member: string): Promise<void>;
+  srem(key: string, member: string): Promise<void>;
   smembers(key: string): Promise<string[]>;
 }

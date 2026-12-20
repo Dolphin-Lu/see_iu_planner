@@ -1,8 +1,8 @@
 'use client';
 
-import { BADGE_LOOKS, HERO_CARDS, type HeroCardData } from '../../constants';
-import { getBadgeLook } from '../../helpers';
-import { useCycleTick } from '../../hooks';
+import { BADGE_LOOKS, HERO_CARDS, type HeroCardData } from '~/frontend/views/landing/constants';
+import { getBadgeLook } from '~/frontend/views/landing/helpers';
+import { useCycleTick } from '~/frontend/views/landing/hooks';
 
 function getCardBadgeIndex(card: HeroCardData, tick: number): number {
   if (card.isCycling) return tick % BADGE_LOOKS.length;
@@ -36,5 +36,5 @@ export function HeroCards() {
     );
   };
 
-  return <div className="landing-rise grow basis-95 min-w-0 flex flex-col gap-3.5 landing-rise-late">{HERO_CARDS.map(renderCard)}</div>;
+  return <div className="landing-rise grow basis-95 min-w-0 hidden md:flex flex-col gap-3.5 landing-rise-late">{HERO_CARDS.map(renderCard)}</div>;
 }

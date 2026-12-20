@@ -1,5 +1,5 @@
 import 'server-only';
-import seed from '../../../data/seed.json';
+import seed from '~/../data/seed.json';
 import type { KeyValueStore, SetOptions } from './KeyValueStore';
 import { PasswordHasher } from './PasswordHasher';
 
@@ -43,6 +43,14 @@ export class MemoryStore implements KeyValueStore {
 
   async sadd(key: string, member: string): Promise<void> {
     this.addMember(key, member);
+  }
+
+  async srem(key: string, member: string): Promise<void> {
+    const members = this.sets.get(key);
+    if (!members) {
+      return;
+    }
+    members.delete(member);
   }
 
   async smembers(key: string): Promise<string[]> {

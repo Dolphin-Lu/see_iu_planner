@@ -3,7 +3,7 @@
 import { MessageText, Modal } from '~/frontend/components/ui';
 import { MODAL_CLOSE_BUTTON_CLASS, MODAL_HEADER_CLASS, MODAL_PANEL_CLASS } from '~/frontend/constants';
 import { useEscapeToClose } from '~/frontend/hooks';
-import type { UseAdminResult } from '~/frontend/hooks';
+import type { UseAdminResult } from '~/frontend/views/admin/hooks';
 import { createEnterHandler } from '~/frontend/utils';
 
 interface AdminModalProps {
@@ -16,8 +16,8 @@ export function AdminModal({ admin }: AdminModalProps) {
   const statsClassName = `${statsHiddenClass}bg-surface-muted border border-border rounded-cell p-3 text-xs space-y-1`;
   const totalUsers = stats ? stats.totalUsers : 0;
   const userListText = stats ? stats.userListText : '';
+  const accounts = stats ? stats.accounts : [];
 
-  const loadStatsOnEnter = createEnterHandler(admin.loadStats);
   const resetOnEnter = createEnterHandler(admin.submitReset);
 
   useEscapeToClose(admin.isOpen, admin.close);
@@ -31,23 +31,9 @@ export function AdminModal({ admin }: AdminModalProps) {
         </button>
       </div>
       <div className="p-6 space-y-4 text-sm">
-        <div>
-          <label className="block text-xs font-semibold text-text-muted mb-1">Mã Admin (ADMIN_SECRET)</label>
-          <div className="flex gap-2">
-            <input
-              id="adminKeyInput"
-              type="password"
-              placeholder="Nhập mã Admin..."
-              value={admin.adminKey}
-              onChange={(event) => admin.setAdminKey(event.target.value)}
-              onKeyDown={loadStatsOnEnter}
-              className="flex-1 px-3 py-2 text-xs rounded-cell border border-border-strong"
-            />
-            <button id="adminLoadStatsBtn" onClick={admin.loadStats} className="px-3 py-2 rounded-cell text-xs font-semibold bg-primary text-on-primary">
-              Xem thống kê
-            </button>
-          </div>
-        </div>
+        <button id="adminLoadStatsBtn" onClick={admin.loadStats} className="w-full px-3 py-2 rounded-cell text-xs font-semibold bg-primary text-on-primary">
+          Xem thống kê
+        </button>
         <div id="adminStatsBox" className={statsClassName}>
           <p>
             <strong>Tổng số sinh viên đã đăng ký:</strong> <span id="adminTotalUsers">{totalUsers}</span>
@@ -55,6 +41,28 @@ export function AdminModal({ admin }: AdminModalProps) {
           <p id="adminUserList" className="text-text-muted break-words">
             {userListText}
           </p>
+          <div id="adminAccountList" className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="text-text-muted">
+                  <th className="py-1 pr-2 font-semibold">MSSV</th>
+                  <th className="py-1 pr-2 font-semibold">Vai trò</th>
+                  <th className="py-1 pr-2 font-semibold">Tạo lúc</th>
+                  <th className="py-1 font-semibold">Cập nhật</th>
+                </tr>
+              </thead>
+              <tbody>
+                {accounts.map((account) => (
+                  <tr key={account.studentId} className="border-t border-border">
+                    <td className="py-1 pr-2 font-semibold">{account.studentId}</td>
+                    <td className="py-1 pr-2">{account.roleText}</td>
+                    <td className="py-1 pr-2 whitespace-nowrap">{account.createdAtText}</td>
+                    <td className="py-1 whitespace-nowrap">{account.updatedAtText}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
         <div className="border-t border-border pt-3 space-y-2">
           <h4 className="text-xs font-bold text-text">Reset mật khẩu sinh viên quên</h4>

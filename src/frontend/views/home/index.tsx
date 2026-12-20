@@ -1,11 +1,10 @@
 'use client';
 
-import { AdminModal } from '~/frontend/components/AdminModal';
 import { ForgotPasswordModal } from '~/frontend/components/ForgotPasswordModal';
 import { LoginScreen } from '~/frontend/components/LoginScreen';
 import { Toast } from '~/frontend/components/ui';
-import { DashboardView } from '../dashboard';
-import { LandingView } from '../landing';
+import { DashboardView } from '~/frontend/views/dashboard';
+import { LandingView } from '~/frontend/views/landing';
 import { useHome } from './hooks';
 
 export function HomeView() {
@@ -22,8 +21,7 @@ export function HomeView() {
       {page}
       <Toast />
       <ForgotPasswordModal forgot={home.forgot} />
-      <LoginScreen auth={home.auth} onForgotPassword={home.openForgotPassword} onOpenAdmin={home.admin.open} />
-      <AdminModal admin={home.admin} />
+      <LoginScreen auth={home.auth} onForgotPassword={home.openForgotPassword} />
     </>
   );
 }

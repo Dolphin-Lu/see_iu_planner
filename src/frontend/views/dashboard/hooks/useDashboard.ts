@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
-import { useToast } from '~/frontend/hooks';
+import { useCallback, useMemo, useState } from 'react';
+import { ROUTE_HOME } from '~/frontend/constants';
+import { usePageReset, useToast } from '~/frontend/hooks';
 import type { StudentIdDetection } from '~/frontend/hooks';
 import { useProgressStore, useUiStore } from '~/frontend/store';
 import type { CourseStatusFilter } from '~/frontend/types/course';
 import { calculateProgress } from '~/frontend/utils';
-import type { SettingsBarProps } from '../components/SettingsBar';
-import { getYearOneCodes } from '../helpers';
+import type { SettingsBarProps } from '~/frontend/views/dashboard/components/SettingsBar';
+import { getYearOneCodes } from '~/frontend/views/dashboard/helpers';
 import { useCurriculum } from './useCurriculum';
 import type { CurriculumData } from './useCurriculum';
 import type { ProgressStats } from '~/frontend/types/progress';
@@ -35,6 +36,11 @@ export function useDashboard(detection: StudentIdDetection): UseDashboardResult 
   const openCourse = useUiStore((state) => state.openCourse);
   const [filter, setFilter] = useState<CourseStatusFilter>('all');
   const [search, setSearch] = useState('');
+
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+  usePageReset(ROUTE_HOME, scrollToTop);
 
   const stats = useMemo(() => calculateProgress(curriculum.allCourses, curriculum.statuses), [curriculum.allCourses, curriculum.statuses]);
 

@@ -9,11 +9,27 @@ export interface ProgressData {
   [key: string]: unknown;
 }
 
+export type Role = 'student' | 'admin';
+
+export interface SessionSubject {
+  studentId: string;
+  role: Role;
+}
+
 export interface AuthRecord {
   studentId: string;
   passwordHash: string;
+  role?: Role;
   createdAt?: string;
+  updatedAt?: string;
   resetAt?: string;
+}
+
+export interface AccountSummary {
+  studentId: string;
+  role: Role;
+  createdAt: string | null;
+  updatedAt: string | null;
 }
 
 export interface OtpRecord {
@@ -28,11 +44,18 @@ export interface ApiResponse {
   data?: ProgressData | null;
   totalUsers?: number;
   users?: string[];
+  accounts?: AccountSummary[];
+  studentId?: string;
+  role?: Role;
 }
 
 export interface ApiResult {
   status: number;
   body: ApiResponse;
+  // Chi dung o server: co gia tri thi controller se cap cookie phien. Khong bao gio gui ra body.
+  session?: SessionSubject;
+  // Chi dung o server: true thi controller xoa ca hai cookie phien.
+  clearSession?: boolean;
 }
 
 export interface RequestBody {
@@ -41,7 +64,6 @@ export interface RequestBody {
   password?: string;
   newPassword?: string;
   otp?: string;
-  adminKey?: string;
   data?: ProgressData;
   [key: string]: unknown;
 }

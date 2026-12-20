@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
 import { GUEST_LABEL } from '~/frontend/constants';
-import { authenticate } from '~/frontend/services';
+import { authenticate, logoutRequest } from '~/frontend/services';
 import { useAuthStore, useProgressStore } from '~/frontend/store';
 import { detectMajorFromStudentId, isSignedIn, normalizeStudentId } from '~/frontend/utils';
 import type { ProgressData } from '~/shared/types/api';
 import type { AuthMode } from '~/frontend/types/ui';
+import { ensureSessionReady } from './ensureSessionReady';
 import { useToast } from './useToast';
 import type { StudentIdDetection } from './useStudentIdDetection';
 
@@ -19,29 +20,47 @@ export interface UseAuthResult {
   isLogoutVisible: boolean;
   setStudentIdValue: (value: string) => void;
   setPasswordValue: (value: string) => void;
-  initialize: () => void;
+  initialize: () => Promise<void>;
   openModal: (mode: AuthMode) => void;
   closeModal: () => void;
-  logout: () => void;
+  logout: () => Promise<void>;
+  expireSession: () => void;
   submit: () => Promise<void>;
 }
 
 function readSignedIn(): boolean {
   const studentId = useProgressStore.getState().studentId;
-  const password = useAuthStore.getState().password;
-  return isSignedIn(studentId, password);
+  const isAuthenticated = useAuthStore.getState().isAuthenticated;
+  return isSignedIn(studentId, isAuthenticated);
+}
+
+// Khi chuyển trang trong app, phiên đã khởi tạo sẵn: dựng đúng trạng thái ngay từ lần vẽ đầu, không nháy landing.
+function readInitialSignedIn(): boolean {
+  const isReady = useAuthStore.getState().isReady;
+  if (!isReady) {
+    return false;
+  }
+  return readSignedIn();
+}
+
+function readInitialLabel(): string {
+  if (!readInitialSignedIn()) {
+    return GUEST_LABEL;
+  }
+  const state = useProgressStore.getState();
+  return `${state.studentId} (${state.cohort})`;
 }
 
 export function useAuth(detection: StudentIdDetection): UseAuthResult {
   const showToast = useToast();
-  const [isAppVisible, setAppVisible] = useState(false);
+  const [isAppVisible, setAppVisible] = useState(readInitialSignedIn);
   const [isModalOpen, setModalOpen] = useState(false);
   const [mode, setMode] = useState<AuthMode>('login');
   const [studentIdValue, setStudentIdValue] = useState('');
   const [passwordValue, setPasswordValue] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
-  const [authLabel, setAuthLabel] = useState(GUEST_LABEL);
-  const [isLogoutVisible, setLogoutVisible] = useState(false);
+  const [authLabel, setAuthLabel] = useState(readInitialLabel);
+  const [isLogoutVisible, setLogoutVisible] = useState(readInitialSignedIn);
 
   const applyAppVisibility = useCallback((loggedIn: boolean) => {
     setAppVisible(loggedIn);
@@ -74,27 +93,36 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     setModalOpen(false);
   }, []);
 
-  const initialize = useCallback(() => {
-    useProgressStore.getState().load();
-    useAuthStore.getState().loadPassword();
+  const initialize = useCallback(async () => {
+    await ensureSessionReady();
     const loaded = useProgressStore.getState();
     detection.setInputValue(loaded.studentId);
     refreshLabel();
-    if (readSignedIn()) {
-      applyAppVisibility(true);
-      return;
-    }
-    useProgressStore.getState().clearGuestData();
-    applyAppVisibility(false);
+    const isSignedInNow = readSignedIn();
+    applyAppVisibility(isSignedInNow);
   }, [detection, refreshLabel, applyAppVisibility]);
 
-  const logout = useCallback(() => {
+  const clearLocalSession = useCallback(() => {
     useProgressStore.getState().signOut();
-    useAuthStore.getState().clearPassword();
+    useAuthStore.getState().setAuthenticated(false);
     refreshLabel();
     applyAppVisibility(false);
+  }, [refreshLabel, applyAppVisibility]);
+
+  const logout = useCallback(async () => {
+    try {
+      await logoutRequest();
+    } catch {
+      // Mat mang: van lam sach phia trinh duyet; cookie se tu het han.
+    }
+    clearLocalSession();
     showToast('Đã đăng xuất và làm sạch dữ liệu hiển thị.');
-  }, [refreshLabel, applyAppVisibility, showToast]);
+  }, [clearLocalSession, showToast]);
+
+  const expireSession = useCallback(() => {
+    clearLocalSession();
+    showToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
+  }, [clearLocalSession, showToast]);
 
   const submit = useCallback(async () => {
     const id = normalizeStudentId(studentIdValue);
@@ -127,7 +155,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
         setErrorText(result.body.error || 'Có lỗi xảy ra.');
         return;
       }
-      useAuthStore.getState().setPassword(password);
+      useAuthStore.getState().setAuthenticated(true);
       useProgressStore.getState().signIn(id, result.body.data, cleanMajor);
       detection.setInputValue(id);
       refreshLabel();
@@ -155,6 +183,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     openModal,
     closeModal,
     logout,
+    expireSession,
     submit,
   };
 }
