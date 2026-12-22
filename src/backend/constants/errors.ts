@@ -34,6 +34,20 @@ export const auth = {
     code: 'AUTH_ACCOUNT_NOT_FOUND',
     message: `MSSV ${studentId} chưa có tài khoản. Hãy bấm tab Đăng ký.`,
   }),
+  REGISTER_EXPIRED: {
+    statusCode: 410,
+    code: 'AUTH_REGISTER_EXPIRED',
+    message: 'Yêu cầu đăng ký đã hết hạn. Vui lòng đăng ký lại.',
+  },
+  OTP_REQUIRED: { statusCode: 400, code: 'AUTH_OTP_REQUIRED', message: 'Vui lòng nhập mã OTP 6 số.' },
+  OTP_PURPOSE_INVALID: { statusCode: 400, code: 'AUTH_OTP_PURPOSE_INVALID', message: 'Yêu cầu gửi lại mã không hợp lệ.' },
+  ALREADY_VERIFIED: { statusCode: 409, code: 'AUTH_ALREADY_VERIFIED', message: 'Email này đã được xác nhận. Hãy đăng nhập.' },
+  emailNotVerified: (email: string, retryAfterSeconds: number): ErrorDefinition => ({
+    statusCode: 403,
+    code: 'AUTH_EMAIL_NOT_VERIFIED',
+    message: `Email ${email} chưa được xác nhận. Đã gửi mã OTP 6 số về email này, hãy nhập mã để tiếp tục.`,
+    details: { email, retryAfterSeconds },
+  }),
   loginTempLocked: (minutes: number): ErrorDefinition => ({
     statusCode: 429,
     code: 'AUTH_LOGIN_LOCKED',
@@ -48,26 +62,49 @@ export const passwordReset = {
     code: 'RESET_CONFIRM_INVALID',
     message: 'Vui lòng nhập đầy đủ MSSV, mã OTP và mật khẩu mới (>= 4 ký tự).',
   },
-  OTP_WRONG: { statusCode: 400, code: 'RESET_OTP_WRONG', message: 'Mã OTP không đúng hoặc đã hết hạn (10 phút).' },
-  MAIL_NOT_CONFIGURED: {
-    statusCode: 500,
-    code: 'RESET_MAIL_NOT_CONFIGURED',
-    message: 'Chưa cấu hình BREVO_API_KEY và BREVO_SENDER_EMAIL trên Vercel để gửi email tự động.',
-  },
   notRegistered: (studentId: string): ErrorDefinition => ({
     statusCode: 404,
     code: 'RESET_NOT_REGISTERED',
     message: `MSSV ${studentId} chưa đăng ký tài khoản.`,
   }),
-  mailFailed: (reasonText: string): ErrorDefinition => ({
-    statusCode: 500,
-    code: 'RESET_MAIL_FAILED',
-    message: `Không gửi được email OTP: ${reasonText}`,
-  }),
   accountNotFound: (studentId: string): ErrorDefinition => ({
     statusCode: 404,
     code: 'RESET_ACCOUNT_NOT_FOUND',
     message: `Không tìm thấy tài khoản ${studentId}.`,
+  }),
+};
+
+export const otp = {
+  MAIL_NOT_CONFIGURED: {
+    statusCode: 500,
+    code: 'OTP_MAIL_NOT_CONFIGURED',
+    message: 'Chưa cấu hình BREVO_API_KEY và BREVO_SENDER_EMAIL trên Vercel để gửi email tự động.',
+  },
+  ATTEMPTS_EXCEEDED: {
+    statusCode: 429,
+    code: 'OTP_ATTEMPTS_EXCEEDED',
+    message: 'Bạn đã nhập sai mã quá 5 lần. Mã này đã bị hủy, hãy bấm Gửi lại mã để nhận mã mới.',
+  },
+  NO_ACTIVE_CODE: {
+    statusCode: 400,
+    code: 'OTP_WRONG',
+    message: 'Mã OTP không đúng hoặc đã hết hạn (10 phút).',
+  },
+  wrong: (remaining: number): ErrorDefinition => ({
+    statusCode: 400,
+    code: 'OTP_WRONG',
+    message: `Mã OTP không đúng hoặc đã hết hạn (10 phút). Còn ${remaining} lần thử.`,
+  }),
+  cooldown: (seconds: number): ErrorDefinition => ({
+    statusCode: 429,
+    code: 'OTP_COOLDOWN',
+    message: `Vui lòng chờ ${seconds} giây rồi hãy xin mã mới.`,
+    details: { retryAfterSeconds: seconds },
+  }),
+  mailFailed: (reasonText: string): ErrorDefinition => ({
+    statusCode: 500,
+    code: 'OTP_MAIL_FAILED',
+    message: `Không gửi được email OTP: ${reasonText}`,
   }),
 };
 
@@ -94,6 +131,26 @@ export const extract = {
     code: 'EXTRACT_NOT_TIMETABLE',
     message: 'Không nhận ra thông tin đăng ký học phần trong nội dung đã dán. Hãy dán đủ các dòng môn học và buổi học.',
   },
+  CURRICULUM_TEXT_TOO_LONG: {
+    statusCode: 413,
+    code: 'EXTRACT_CURRICULUM_TEXT_TOO_LONG',
+    message: 'Chữ trong các trang đã chọn quá dài. Hãy chọn ít trang hơn rồi thử lại.',
+  },
+  NOT_CURRICULUM: {
+    statusCode: 422,
+    code: 'EXTRACT_NOT_CURRICULUM',
+    message: 'Không nhận ra sơ đồ chương trình đào tạo trong các trang đã chọn. Hãy chọn đúng các trang có bảng môn học.',
+  },
+  PROGRAM_CHOICE_INVALID: {
+    statusCode: 400,
+    code: 'EXTRACT_PROGRAM_CHOICE_INVALID',
+    message: 'Lần chọn chương trình không còn hiệu lực. Hãy chọn lại trang rồi đọc lại.',
+  },
+  PROGRAM_REREAD_LIMIT: {
+    statusCode: 409,
+    code: 'EXTRACT_PROGRAM_REREAD_LIMIT',
+    message: 'Bạn đã chọn lại chương trình quá số lần cho phép. Hãy chọn lại trang rồi đọc lại.',
+  },
   BAD_TYPE: { statusCode: 415, code: 'EXTRACT_BAD_TYPE', message: 'Chỉ nhận file PDF, PNG, JPEG hoặc WebP.' },
   NOT_FOUND: { statusCode: 404, code: 'EXTRACT_NOT_FOUND', message: 'Không tìm thấy bản trích xuất.' },
   ALREADY_CONFIRMED: { statusCode: 409, code: 'EXTRACT_ALREADY_CONFIRMED', message: 'Bản này đã được xác nhận.' },
@@ -101,6 +158,16 @@ export const extract = {
     statusCode: 429,
     code: 'EXTRACT_QUOTA_EXCEEDED',
     message: `Bạn đã dùng hết 3 lượt trong tháng này. Lượt mới có từ ${resetDate}.`,
+  }),
+  DOCUMENT_TOO_LONG: {
+    statusCode: 422,
+    code: 'EXTRACT_DOCUMENT_TOO_LONG',
+    message: 'Tài liệu dài quá, kết quả bị cắt dở. Hãy chọn ít trang hơn rồi thử lại.',
+  },
+  curriculumCodeInvalid: (count: number): ErrorDefinition => ({
+    statusCode: 400,
+    code: 'EXTRACT_CURRICULUM_CODE_INVALID',
+    message: `Còn ${count} môn chưa có mã hợp lệ. Hãy nhập mã môn (ví dụ EE101) hoặc xóa môn đó rồi xác nhận lại.`,
   }),
   READ_FAILED: { statusCode: 502, code: 'EXTRACT_READ_FAILED', message: 'Không đọc được tài liệu lúc này. Vui lòng thử lại sau.' },
   BAD_RESULT: { statusCode: 502, code: 'EXTRACT_BAD_RESULT', message: 'Không đọc được nội dung tài liệu. Hãy thử file rõ hơn.' },
@@ -116,6 +183,21 @@ export const extract = {
     code: 'EXTRACT_EMPTY_CURRICULUM',
     message: 'Sơ đồ chưa có môn nào. Hãy giữ lại ít nhất một môn có mã môn hợp lệ.',
   },
+  TIMETABLE_FULL: {
+    statusCode: 409,
+    code: 'EXTRACT_TIMETABLE_FULL',
+    message: 'Thời khóa biểu đã lưu của bạn đã kín từ Thứ Hai đến Chủ nhật, tiết 1–12. Hãy xóa bớt môn và bấm Lưu lịch rồi thử lại.',
+  },
+  sessionOutOfGrid: (count: number): ErrorDefinition => ({
+    statusCode: 400,
+    code: 'EXTRACT_SESSION_OUT_OF_GRID',
+    message: `Có ${count} buổi học nằm ngoài lưới (Thứ Hai đến Chủ nhật, tiết 1–12). Hãy sửa thứ/tiết hoặc bỏ buổi đó khỏi lịch rồi lưu lại.`,
+  }),
+  sessionsClash: (text: string): ErrorDefinition => ({
+    statusCode: 400,
+    code: 'EXTRACT_SESSIONS_CLASH',
+    message: `Lịch còn buổi học đè giờ nhau: ${text}. Hãy chọn giữ một buổi rồi lưu lại.`,
+  }),
   sessionCodeMissing: (count: number): ErrorDefinition => ({
     statusCode: 400,
     code: 'EXTRACT_SESSION_CODE_MISSING',

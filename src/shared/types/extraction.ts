@@ -24,6 +24,12 @@ export interface CurriculumCourse {
   category: CourseCategory;
   electiveGroup: string | null;
   note: string | null;
+  // true khi mã môn không đúng luật (hoặc trống): giữ lại để người dùng sửa, chưa cho xác nhận.
+  codeInvalid?: boolean;
+  // true với dòng giữ chỗ môn tự chọn (mã EEAC--IU, XX---IU hoặc không mã): hợp lệ, hiện nhãn "Tự chọn".
+  isElectiveSlot?: boolean;
+  // true khi môn có thật trong handbook nhưng không có mã (vd Military Training): hợp lệ, hiện nhãn "Không mã".
+  hasNoCode?: boolean;
 }
 
 export interface CurriculumSemester {
@@ -36,6 +42,10 @@ export interface CurriculumData {
   program: string | null;
   cohort: string | null;
   semesters: CurriculumSemester[];
+  // Tên các chương trình thấy trong tài liệu (để báo khi tài liệu có nhiều chương trình).
+  programsFound?: string[];
+  // Chương trình đã đọc có khớp gợi ý ngành của người dùng hay không (do Gemini báo; null khi không có gợi ý).
+  matchesHint?: boolean | null;
 }
 
 export interface TimetableSession {
@@ -52,9 +62,35 @@ export interface TimetableSession {
   endDate: string | null;
 }
 
+// Buoi hoc chua xep duoc vao luoi (thieu/mo ho thu hoac tiet, hoac nam ngoai tiet 1-12). Chi nam o ban nhap tren trinh duyet.
+export interface UnplacedSession {
+  courseCode: string;
+  courseName: string;
+  group: string | null;
+  credits: number | null;
+  classId: string | null;
+  dayOfWeek: number | null;
+  startPeriod: number | null;
+  periodCount: number | null;
+  startTime: string | null;
+  endTime: string | null;
+  room: string | null;
+  startDate: string | null;
+  endDate: string | null;
+  reason: string;
+}
+
 export interface TimetableData {
   term: string | null;
   sessions: TimetableSession[];
+  unplaced?: UnplacedSession[];
+}
+
+// Trạng thái chờ chọn chương trình (chỉ lưu trong bản pending ở máy chủ, không gửi ra trình duyệt).
+export interface ProgramChoiceMeta {
+  textHash: string;
+  programs: string[];
+  retriesUsed: number;
 }
 
 export interface ExtractionData {
@@ -63,6 +99,7 @@ export interface ExtractionData {
   warnings: string[];
   curriculum?: CurriculumData;
   timetable?: TimetableData;
+  choice?: ProgramChoiceMeta;
 }
 
 export interface ExtractionRecord {
@@ -112,6 +149,8 @@ export interface ExtractApiBody {
   record?: ExtractionPublicRecord;
   items?: ExtractionSummary[];
   quota?: ExtractQuota;
+  // Tài liệu có nhiều chương trình và không khớp gợi ý: người dùng chọn một tên rồi gửi lại (đọc lại miễn phí).
+  programChoice?: { programs: string[] };
 }
 
 export interface ExtractApiResult {

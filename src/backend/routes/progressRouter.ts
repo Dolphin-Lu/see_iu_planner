@@ -66,6 +66,15 @@ export class ProgressRouter {
     if (action === 'login') {
       return this.auth.login(query, body);
     }
+    if (action === 'confirm_register') {
+      return this.auth.confirmRegister(query, body);
+    }
+    if (action === 'verify_email') {
+      return this.auth.verifyEmail(query, body);
+    }
+    if (action === 'resend_otp') {
+      return this.auth.resendOtp(query, body);
+    }
     if (action === 'refresh') {
       return this.auth.refresh(request);
     }

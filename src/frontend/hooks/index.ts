@@ -4,6 +4,8 @@ export { useEscapeListener } from './useEscapeListener';
 export { useStudentIdDetection } from './useStudentIdDetection';
 export type { StudentIdDetection } from './useStudentIdDetection';
 export { useCloudSync } from './useCloudSync';
+export { useResendCountdown } from './useResendCountdown';
+export type { UseResendCountdownResult } from './useResendCountdown';
 export { useForgotPassword } from './useForgotPassword';
 export type { UseForgotPasswordResult } from './useForgotPassword';
 export { useAuth } from './useAuth';

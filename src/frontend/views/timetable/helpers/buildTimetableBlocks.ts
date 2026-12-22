@@ -1,6 +1,7 @@
 import type { TimetableSession } from '~/shared/types/extraction';
 import type { TimetableBlock, TimetableConflict } from '~/frontend/types/diagram';
 import { assignSlotColors } from './assignSlotColors';
+import { formatSessionDates } from './formatSessionDates';
 import { getOverlapRange } from './sessionsOverlap';
 
 function collectLanes(sessions: TimetableSession[]): number[] {
@@ -44,7 +45,9 @@ export function buildTimetableBlocks(sessions: TimetableSession[], conflicts: Ti
   });
   return sessions.map((session, index) => ({
     index,
+    courseCode: session.courseCode,
     courseName: session.courseName,
+    dateText: formatSessionDates(session.startDate, session.endDate),
     room: session.room,
     dayOfWeek: session.dayOfWeek,
     startPeriod: session.startPeriod,

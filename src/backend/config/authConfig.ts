@@ -12,3 +12,7 @@ export const MIN_JWT_SECRET_LENGTH = 32;
 export const OTP_TTL_SECONDS = 600;
 export const STUDENT_ID_PATTERN = /^[A-Z0-9]{4,20}$/;
 export const MAX_PASSWORD_LENGTH = 128;
+export const OTP_MAX_ATTEMPTS = 5;
+export const OTP_RESEND_SECONDS = 60;
+export const OTP_LENGTH = 6;
+export const SCHOOL_EMAIL_DOMAIN = 'student.hcmiu.edu.vn';

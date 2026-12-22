@@ -19,8 +19,8 @@ export interface UseReviewDraftResult {
   errorText: string | null;
   start: (extractionId: string | null, data: ExtractionData) => void;
   reset: () => void;
-  editCourse: (code: string, patch: Partial<CurriculumCourse>) => void;
-  removeCourse: (code: string) => void;
+  editCourse: (semesterOrder: number, courseIndex: number, patch: Partial<CurriculumCourse>) => void;
+  removeCourse: (semesterOrder: number, courseIndex: number) => void;
   editSession: (index: number, patch: Partial<TimetableSession>) => void;
   removeSession: (index: number) => void;
   addSession: () => void;
@@ -47,12 +47,12 @@ export function useReviewDraft(): UseReviewDraftResult {
     setErrorText(null);
   }, []);
 
-  const editCourse = useCallback((code: string, patch: Partial<CurriculumCourse>) => {
-    setData((current) => (current ? patchCurriculumCourse(current, code, patch) : current));
+  const editCourse = useCallback((semesterOrder: number, courseIndex: number, patch: Partial<CurriculumCourse>) => {
+    setData((current) => (current ? patchCurriculumCourse(current, semesterOrder, courseIndex, patch) : current));
   }, []);
 
-  const removeCourse = useCallback((code: string) => {
-    setData((current) => (current ? deleteCurriculumCourse(current, code) : current));
+  const removeCourse = useCallback((semesterOrder: number, courseIndex: number) => {
+    setData((current) => (current ? deleteCurriculumCourse(current, semesterOrder, courseIndex) : current));
   }, []);
 
   const editSession = useCallback((index: number, patch: Partial<TimetableSession>) => {

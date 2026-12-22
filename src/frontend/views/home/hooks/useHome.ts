@@ -47,7 +47,11 @@ export function useHome(): UseHomeResult {
 
   const openLogin = () => auth.openModal('login');
   const openRegister = () => auth.openModal('register');
-  const openForgotPassword = () => forgot.open(auth.studentIdValue);
+  const openForgotPassword = () => {
+    const currentId = auth.studentIdValue;
+    auth.closeModal();
+    forgot.open(currentId);
+  };
 
   return { isReady, detection, auth, forgot, headerProps, openLogin, openRegister, openForgotPassword };
 }

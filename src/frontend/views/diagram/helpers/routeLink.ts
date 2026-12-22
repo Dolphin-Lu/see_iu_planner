@@ -64,7 +64,7 @@ function routeStackedNeighbors(from: CellRect, to: CellRect, layout: RoutingLayo
 
 // Duong noi truc giao tu o nguon sang o dich: chi di trong khe giua cac cot / giua cac hang, khong cat o nao.
 // Tra ve cac dinh (da gom diem dau, diem cuoi). `used` la cac doan cua duong da ve, de lech lan tranh chong.
-export function routeLink(from: CellRect, to: CellRect, layout: RoutingLayout, used: Segment[]): Point[] {
+export function routeLink(from: CellRect, to: CellRect, layout: RoutingLayout, used: Segment[], entryOffset: number): Point[] {
   const fromColumn = findColumnIndex(layout, from);
   const toColumn = findColumnIndex(layout, to);
   if (toColumn === fromColumn) {
@@ -92,7 +92,7 @@ export function routeLink(from: CellRect, to: CellRect, layout: RoutingLayout, u
     endX = to.left;
   }
   const startY = from.top + from.height / 2;
-  const endY = to.top + to.height / 2;
+  const endY = to.top + to.height / 2 + entryOffset;
   const firstGutter = Math.min(startGutter, endGutter);
   const lastGutter = Math.max(startGutter, endGutter);
   const firstColumn = Math.min(fromColumn, toColumn);

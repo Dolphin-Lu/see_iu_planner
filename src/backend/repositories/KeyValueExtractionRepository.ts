@@ -62,6 +62,18 @@ export class KeyValueExtractionRepository implements ExtractionRepository {
     return record;
   }
 
+  async saveConfirmedTimetable(record: ExtractionRecord): Promise<ExtractionRecord> {
+    const owned = await this.listByOwner(record.ownerId);
+    for (const old of owned) {
+      const isOldTimetable = old.status === 'confirmed' && old.kind === 'timetable';
+      if (isOldTimetable) {
+        await this.remove(record.ownerId, old.id);
+      }
+    }
+    await this.save(record);
+    return record;
+  }
+
   // listByOwner da bo cac ban het han (khoa het TTL) khoi chi muc.
   async purgeExpiredPending(ownerId: string): Promise<void> {
     await this.listByOwner(ownerId);

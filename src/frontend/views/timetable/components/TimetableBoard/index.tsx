@@ -1,22 +1,39 @@
 import type { CSSProperties } from 'react';
-import type { TimetableData } from '~/shared/types/extraction';
+import type { TimetableSession } from '~/shared/types/extraction';
+import { TIMETABLE_MORNING_LAST_PERIOD, TIMETABLE_PERIOD_TIMES } from '~/shared/constants/timetableGrid';
 import type { TimetableBlock } from '~/frontend/types/diagram';
 import { DAY_TITLES } from '~/frontend/constants';
-import { MORNING_LAST_PERIOD, TIMETABLE_SLOT_CLASSES } from '~/frontend/views/timetable/constants';
+import {
+  TIMETABLE_BLOCK_CLASS,
+  TIMETABLE_CARD_CLASS,
+  TIMETABLE_SLOT_BORDER_CLASSES,
+  TIMETABLE_SLOT_CLASSES,
+} from '~/frontend/views/timetable/constants';
 import { buildTimetableBlocks, findTimetableConflicts, getTimetableBounds } from '~/frontend/views/timetable/helpers';
 
 interface TimetableBoardProps {
-  timetable: TimetableData;
+  term: string | null;
+  sessions: TimetableSession[];
+  selectedIndex: number | null;
+  onSelect: (index: number) => void;
 }
 
-const MORNING_LINE_CLASS = 'border-b-2 border-tt-line-strong';
-const THIN_LINE_CLASS = 'border-b border-tt-line';
+const LINE_CELL_CLASS = 'timetable-line-cell';
+const DIVIDER_CELL_CLASS = 'timetable-line-cell timetable-line-cell-divider';
 
-function pickRowLine(period: number): string {
-  if (period === MORNING_LAST_PERIOD) {
-    return MORNING_LINE_CLASS;
+function pickCellClass(period: number): string {
+  if (period === TIMETABLE_MORNING_LAST_PERIOD) {
+    return DIVIDER_CELL_CLASS;
   }
-  return THIN_LINE_CLASS;
+  return LINE_CELL_CLASS;
+}
+
+function findTimeText(period: number): string {
+  const found = TIMETABLE_PERIOD_TIMES.find((item) => item.period === period);
+  if (!found) {
+    return '';
+  }
+  return `${found.start}–${found.end}`;
 }
 
 function buildBlockStyle(block: TimetableBlock): CSSProperties {
@@ -35,31 +52,42 @@ function buildBlockInnerStyle(block: TimetableBlock): CSSProperties {
   };
 }
 
-function renderBlock(block: TimetableBlock) {
-  const colorClass = TIMETABLE_SLOT_CLASSES[block.colorIndex];
-  const borderClass = block.isConflict ? 'border-2 border-danger' : 'border border-transparent';
-  const innerClass = `absolute top-1 bottom-1 rounded-card shadow-sm px-2 flex flex-col items-center justify-center text-center overflow-hidden text-tt-text ${colorClass} ${borderClass}`;
-  const outerStyle = buildBlockStyle(block);
-  const innerStyle = buildBlockInnerStyle(block);
-  const title = block.room ? `${block.courseName} - Phòng: ${block.room}` : block.courseName;
-  return (
-    <div key={`block-${block.index}`} className="relative z-1" style={outerStyle}>
-      <div className={innerClass} style={innerStyle} title={title}>
-        <p className="font-bold text-sm leading-4 line-clamp-3">{block.courseName}</p>
-        {block.room && <p className="text-xs mt-0.5">Phòng: {block.room}</p>}
-      </div>
-    </div>
-  );
+function pickBlockBorder(block: TimetableBlock, isSelected: boolean): string {
+  if (block.isConflict) {
+    return 'border-danger border-b-danger';
+  }
+  if (isSelected) {
+    return 'border-primary border-b-primary';
+  }
+  return TIMETABLE_SLOT_BORDER_CLASSES[block.colorIndex];
 }
 
-export function TimetableBoard({ timetable }: TimetableBoardProps) {
-  const sessions = timetable.sessions;
+export function TimetableBoard({ term, sessions, selectedIndex, onSelect }: TimetableBoardProps) {
   const bounds = getTimetableBounds(sessions);
   const conflicts = findTimetableConflicts(sessions);
   const blocks = buildTimetableBlocks(sessions, conflicts);
   const periods = Array.from({ length: bounds.periodCount }, (_unused, index) => index + 1);
   const gridStyle = { '--timetable-day-count': bounds.days.length } as CSSProperties;
-  const termText = timetable.term ? timetable.term.toUpperCase() : '';
+  const termText = term ? term.toUpperCase() : '';
+
+  const renderBlock = (block: TimetableBlock) => {
+    const isSelected = selectedIndex === block.index;
+    const colorClass = TIMETABLE_SLOT_CLASSES[block.colorIndex];
+    const borderClass = pickBlockBorder(block, isSelected);
+    const ringClass = isSelected ? 'ring-2 ring-primary' : '';
+    const innerClass = `absolute inset-y-0 ${TIMETABLE_CARD_CLASS} px-2 flex flex-col items-center justify-center text-center overflow-hidden ${colorClass} ${borderClass} ${ringClass}`;
+    const roomText = block.room ? ` - Phòng: ${block.room}` : '';
+    const title = `${block.courseCode} ${block.courseName}${roomText} ${block.dateText}`.trim();
+    return (
+      <div key={`block-${block.index}`} className="relative z-1" style={buildBlockStyle(block)}>
+        <button type="button" aria-pressed={isSelected} className={innerClass} style={buildBlockInnerStyle(block)} title={title} onClick={() => onSelect(block.index)}>
+          <span className="font-bold text-sm leading-4 line-clamp-3">{block.courseName}</span>
+          {block.room && block.periodCount > 1 && <span className="text-xs mt-0.5">Phòng: {block.room}</span>}
+          {block.dateText && <span className="text-micro leading-3 mt-0.5">{block.dateText}</span>}
+        </button>
+      </div>
+    );
+  };
 
   return (
     <section className="space-y-3">
@@ -68,7 +96,8 @@ export function TimetableBoard({ timetable }: TimetableBoardProps) {
         {termText && <p className="text-center text-base sm:text-lg mt-1">{termText}</p>}
         <div className="mt-6 overflow-x-auto rounded-card border border-tt-line-strong">
           <div className="timetable-grid relative bg-tt-bg" style={gridStyle}>
-            <div className="timetable-sticky-col relative bg-tt-header-bg border-r border-b border-tt-line-strong" style={{ gridColumn: 1, gridRow: 1 }}>
+            <div className="timetable-sticky-backing" style={{ gridColumn: 1, gridRow: `1 / span ${periods.length + 1}` }} aria-hidden="true"></div>
+            <div className={`timetable-sticky-col relative ${TIMETABLE_BLOCK_CLASS}`} style={{ gridColumn: 1, gridRow: 1 }}>
               <svg className="absolute inset-0 w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                 <line x1="0" y1="0" x2="100" y2="100" vectorEffect="non-scaling-stroke" strokeWidth={1} className="stroke-tt-line-strong" />
               </svg>
@@ -76,24 +105,23 @@ export function TimetableBoard({ timetable }: TimetableBoardProps) {
               <span className="absolute bottom-1 left-2 text-sm font-bold">Ca</span>
             </div>
             {bounds.days.map((day) => (
-              <div key={`head-${day}`} className="bg-tt-header-bg border-r border-b border-tt-line-strong flex flex-col items-center justify-center font-bold text-sm" style={{ gridColumn: day, gridRow: 1 }}>
+              <div key={`head-${day}`} className={`${TIMETABLE_BLOCK_CLASS} flex flex-col items-center justify-center font-bold text-sm`} style={{ gridColumn: day, gridRow: 1 }}>
                 <span>{DAY_TITLES[day].vi}</span>
                 <span>({DAY_TITLES[day].en})</span>
               </div>
             ))}
             {periods.map((period) => {
-              const lineClass = pickRowLine(period);
+              const timeText = findTimeText(period);
               return (
-                <div key={`label-${period}`} className={`timetable-sticky-col bg-tt-header-bg border-r border-tt-line-strong flex items-center justify-center font-bold text-sm ${lineClass}`} style={{ gridColumn: 1, gridRow: period + 1 }}>
-                  Tiết {period}
+                <div key={`label-${period}`} className={`timetable-sticky-col ${TIMETABLE_BLOCK_CLASS} flex flex-col items-center justify-center font-bold text-sm`} style={{ gridColumn: 1, gridRow: period + 1 }}>
+                  <span>Tiết {period}</span>
+                  {timeText && <span className="text-xs font-normal">{timeText}</span>}
                 </div>
               );
             })}
             {periods.flatMap((period) => {
-              const lineClass = pickRowLine(period);
-              return bounds.days.map((day) => (
-                <div key={`cell-${period}-${day}`} className={`border-r border-tt-line ${lineClass}`} style={{ gridColumn: day, gridRow: period + 1 }}></div>
-              ));
+              const cellClass = pickCellClass(period);
+              return bounds.days.map((day) => <div key={`cell-${period}-${day}`} className={cellClass} style={{ gridColumn: day, gridRow: period + 1 }}></div>);
             })}
             {blocks.map(renderBlock)}
           </div>

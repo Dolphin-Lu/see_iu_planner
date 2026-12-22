@@ -18,10 +18,11 @@ async function sendExtractJson(action: string, payload: object): Promise<Extract
 }
 
 // FormData: khong dat Content-Type thu cong, trinh duyet tu them boundary.
-async function sendExtractUpload(file: File, signal: AbortSignal): Promise<ExtractCallResult> {
+async function sendExtractUpload(file: File, signal: AbortSignal, targetKind: string): Promise<ExtractCallResult> {
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch(EXTRACT_ENDPOINT, { method: 'POST', body: form, credentials: 'same-origin', signal });
+  const url = targetKind ? `${EXTRACT_ENDPOINT}?target=${targetKind}` : EXTRACT_ENDPOINT;
+  const response = await fetch(url, { method: 'POST', body: form, credentials: 'same-origin', signal });
   return readExtractResult(response);
 }
 
@@ -29,6 +30,22 @@ async function sendExtractPaste(text: string, signal: AbortSignal): Promise<Extr
   const headers = { 'Content-Type': 'application/json' };
   const bodyText = JSON.stringify({ text });
   const response = await fetch(EXTRACT_ENDPOINT, { method: 'POST', headers, body: bodyText, credentials: 'same-origin', signal });
+  return readExtractResult(response);
+}
+
+// Người dùng đã chọn một chương trình trong tài liệu nhiều chương trình: đọc lại miễn phí theo bản tạm.
+export interface CurriculumSelection {
+  extractionId: string;
+  program: string;
+}
+
+// Chữ lấy từ PDF handbook (target=curriculum), kèm gợi ý ngành của người dùng.
+async function sendCurriculumText(text: string, programHint: string, selection: CurriculumSelection | null, signal: AbortSignal): Promise<ExtractCallResult> {
+  const headers = { 'Content-Type': 'application/json' };
+  const extra = selection ? { extractionId: selection.extractionId, program: selection.program } : {};
+  const bodyText = JSON.stringify({ text, programHint, ...extra });
+  const url = `${EXTRACT_ENDPOINT}?target=curriculum`;
+  const response = await fetch(url, { method: 'POST', headers, body: bodyText, credentials: 'same-origin', signal });
   return readExtractResult(response);
 }
 
@@ -44,9 +61,15 @@ export async function postExtractApi(action: string, payload: object): Promise<E
   return finalResult;
 }
 
-export async function uploadExtractFile(file: File, signal: AbortSignal): Promise<ExtractCallResult> {
-  const firstResult = await sendExtractUpload(file, signal);
-  const finalResult = await retryAfterRefresh('upload', firstResult, () => sendExtractUpload(file, signal));
+export async function uploadExtractFile(file: File, signal: AbortSignal, targetKind: string): Promise<ExtractCallResult> {
+  const firstResult = await sendExtractUpload(file, signal, targetKind);
+  const finalResult = await retryAfterRefresh('upload', firstResult, () => sendExtractUpload(file, signal, targetKind));
+  return finalResult;
+}
+
+export async function pasteCurriculumText(text: string, programHint: string, selection: CurriculumSelection | null, signal: AbortSignal): Promise<ExtractCallResult> {
+  const firstResult = await sendCurriculumText(text, programHint, selection, signal);
+  const finalResult = await retryAfterRefresh('curriculum_text', firstResult, () => sendCurriculumText(text, programHint, selection, signal));
   return finalResult;
 }
 

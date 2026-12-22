@@ -1,8 +1,9 @@
 'use client';
 
-import type { ChangeEvent } from 'react';
+import type { ChangeEvent, ClipboardEvent, DragEvent } from 'react';
 import { PRIVACY_NOTICE, READING_HINT } from '~/frontend/constants';
-import { PASTE_EXAMPLE_LINES, PASTE_MAX_CHARS, PASTE_PLACEHOLDER } from '~/frontend/views/timetable/constants';
+import { pickImageFile } from '~/frontend/views/timetable/helpers';
+import { IMAGE_PASTE_HINT, IMAGE_PRIVACY_NOTE, PASTE_EXAMPLE_LINES, PASTE_MAX_CHARS, PASTE_PLACEHOLDER } from '~/frontend/views/timetable/constants';
 
 interface PasteTextPanelProps {
   text: string;
@@ -14,6 +15,8 @@ interface PasteTextPanelProps {
   isUnknown: boolean;
   onSubmit: (text: string) => void;
   onCancel: () => void;
+  onImageSelected: (file: File) => void;
+  imageErrorText: string | null;
 }
 
 export function PasteTextPanel(props: PasteTextPanelProps) {
@@ -26,6 +29,25 @@ export function PasteTextPanel(props: PasteTextPanelProps) {
   };
 
   const handleSubmit = () => props.onSubmit(text);
+
+  // Dán ảnh: chặn dán vào ô chữ, chuyển sang bước xem trước + che thông tin.
+  const handlePaste = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const image = pickImageFile(event.clipboardData.files);
+    if (!image) return;
+    event.preventDefault();
+    props.onImageSelected(image);
+  };
+
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    const first = event.dataTransfer.files?.[0];
+    if (!first) return;
+    props.onImageSelected(first);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+  };
 
   if (props.isReading) {
     return (
@@ -43,7 +65,7 @@ export function PasteTextPanel(props: PasteTextPanelProps) {
   }
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-3" onDrop={handleDrop} onDragOver={handleDragOver}>
       <label htmlFor="paste-registration-text" className="block text-sm font-semibold text-text">
         Dán thông tin học phần đã đăng ký
       </label>
@@ -51,6 +73,7 @@ export function PasteTextPanel(props: PasteTextPanelProps) {
         id="paste-registration-text"
         value={text}
         onChange={handleChange}
+        onPaste={handlePaste}
         placeholder={PASTE_PLACEHOLDER}
         rows={12}
         className="block w-full min-h-64 max-h-[70vh] resize-y overflow-y-auto rounded-card border border-border-strong bg-surface p-3 text-sm text-text font-mono"
@@ -71,7 +94,14 @@ export function PasteTextPanel(props: PasteTextPanelProps) {
           </p>
         ))}
       </div>
+      <p className="text-xs text-text-muted">{IMAGE_PASTE_HINT}</p>
       <p className="text-xs text-text-muted">{PRIVACY_NOTICE}</p>
+      <p className="text-xs text-text-muted">{IMAGE_PRIVACY_NOTE}</p>
+      {props.imageErrorText && (
+        <p role="alert" className="rounded-cell border border-danger-border bg-danger-soft text-danger text-sm px-3 py-2">
+          {props.imageErrorText}
+        </p>
+      )}
       {props.errorText && (
         <p role="alert" className="rounded-cell border border-danger-border bg-danger-soft text-danger text-sm px-3 py-2">
           {props.errorText}

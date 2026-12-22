@@ -3,7 +3,7 @@
 import type { CurriculumSemester } from '~/shared/types/extraction';
 import type { CourseRelations } from '~/frontend/types/diagram';
 import type { StatusByCode } from '~/frontend/types/progress';
-import { getCellRole, getCellStatus, groupSemesterCourses, sumSemesterCredits } from '~/frontend/views/diagram/helpers';
+import { describeRequisites, describeSemester, getCellRole, getCellStatus, groupSemesterCourses, sumSemesterCredits } from '~/frontend/views/diagram/helpers';
 import { CourseCell } from '~/frontend/views/diagram/components/CourseCell';
 
 interface SemesterColumnProps {
@@ -23,16 +23,23 @@ export function SemesterColumn(props: SemesterColumnProps) {
 
   const renderCell = (courseIndex: number) => {
     const course = semester.courses[courseIndex];
-    const role = getCellRole(relations, activeCode, course.code);
-    const status = getCellStatus(props.statuses, course.code);
-    return <CourseCell key={course.code} course={course} role={role} status={status} onEnter={props.onEnter} onLeave={props.onLeave} onPress={props.onPress} />;
+    const isUncoded = course.isElectiveSlot || (course.hasNoCode && course.code === '');
+    const cellId = isUncoded ? `slot-${semester.order}-${courseIndex}` : course.code;
+    const role = getCellRole(relations, activeCode, cellId);
+    const status = getCellStatus(props.statuses, cellId);
+    const neighborCodes = [semester.courses[courseIndex - 1]?.code, semester.courses[courseIndex + 1]?.code].filter((code) => code !== undefined);
+    const requisiteLines = describeRequisites(relations[cellId], neighborCodes);
+    return <CourseCell key={cellId} cellId={cellId} course={course} requisiteLines={requisiteLines} role={role} status={status} onEnter={props.onEnter} onLeave={props.onLeave} onPress={props.onPress} />;
   };
+
+  const heading = describeSemester(semester);
+  const stageText = heading.stage ? `${heading.stage} · ` : '';
 
   return (
     <div className="w-44 shrink-0 flex flex-col gap-3">
       <div className="text-center">
-        <p className="text-sm font-bold text-text">Học kỳ {semester.order}</p>
-        <p className="text-xs text-text-muted">{totalCredits} tín chỉ</p>
+        <p className="text-sm font-bold text-text">{heading.title}</p>
+        <p className="text-xs text-text-muted">{stageText}{totalCredits} tín chỉ</p>
       </div>
       {items.map((item) => {
         if (item.type === 'single') {

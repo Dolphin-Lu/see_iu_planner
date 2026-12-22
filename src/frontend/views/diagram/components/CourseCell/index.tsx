@@ -6,7 +6,9 @@ import { STATUS_MARKS } from '~/frontend/views/diagram/constants';
 import { getCellClass } from '~/frontend/views/diagram/helpers';
 
 interface CourseCellProps {
+  cellId: string;
   course: CurriculumCourse;
+  requisiteLines: string[];
   role: CellRole;
   status: CellStatus;
   onEnter: (code: string, pointerType: string) => void;
@@ -14,13 +16,26 @@ interface CourseCellProps {
   onPress: (code: string, pointerType: string) => void;
 }
 
-export function CourseCell({ course, role, status, onEnter, onLeave, onPress }: CourseCellProps) {
-  const className = getCellClass(course.category, role, status);
+function describeCellLabel(course: CurriculumCourse): string {
+  if (course.isElectiveSlot) {
+    return 'Tự chọn';
+  }
+  if (course.code === '') {
+    return 'Không mã';
+  }
+  return course.code;
+}
+
+export function CourseCell({ cellId, course, requisiteLines, role, status, onEnter, onLeave, onPress }: CourseCellProps) {
+  const isUncoded = course.isElectiveSlot || course.code === '';
+  const category = isUncoded ? 'other' : course.category;
+  const className = getCellClass(category, role, status);
   const mark = STATUS_MARKS[status];
   const hasMark = status !== 'none';
-  const baseTitle = `${course.code} - ${course.name} (${course.credits} tín chỉ)`;
+  const label = describeCellLabel(course);
+  const baseTitle = `${label} - ${course.name} (${course.credits} tín chỉ)`;
   const title = hasMark ? `${baseTitle} - ${mark.label}` : baseTitle;
-  const code = course.code;
+  const code = cellId;
 
   return (
     <button
@@ -44,11 +59,16 @@ export function CourseCell({ course, role, status, onEnter, onLeave, onPress }: 
               <span className="sr-only">{mark.label}: </span>
             </>
           )}
-          {code}
+          {label}
         </span>
         <span className="shrink-0">{course.credits} TC</span>
       </span>
       <span className="block text-xs leading-4 line-clamp-2 mt-0.5">{course.name}</span>
+      {requisiteLines.map((line) => (
+        <span key={line} className="block text-micro text-text-muted mt-1">
+          {line}
+        </span>
+      ))}
     </button>
   );
 }

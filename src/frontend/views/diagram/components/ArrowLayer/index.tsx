@@ -13,7 +13,7 @@ function renderPrerequisite(item: ArrowItem) {
   const strokeClass = getArrowStrokeClass(item);
   const markerEnd = getArrowMarkerId(item);
   const isHighlight = item.emphasis === 'highlight';
-  const strokeWidth = isHighlight ? 2 : 1.75;
+  const strokeWidth = isHighlight ? 2 : 1.5;
   const dashArray = isHighlight ? '6 4' : undefined;
   return <path key={item.key} d={item.path} fill="none" strokeWidth={strokeWidth} strokeDasharray={dashArray} markerEnd={markerEnd} className={strokeClass} />;
 }
@@ -42,10 +42,10 @@ export function ArrowLayer({ arrows }: ArrowLayerProps) {
   return (
     <svg className="absolute inset-0 z-0 w-full h-full pointer-events-none overflow-visible" aria-hidden="true">
       <defs>
-        <marker id="diagram-head-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <marker id="diagram-head-line" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M 0 0 L 10 5 L 0 10 z" className="fill-diagram-line" />
         </marker>
-        <marker id="diagram-head-info" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+        <marker id="diagram-head-info" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M 0 0 L 10 5 L 0 10 z" className="fill-info" />
         </marker>
       </defs>
