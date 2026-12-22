@@ -67,6 +67,23 @@ export function AuthForm({ auth, onForgotPassword }: AuthFormProps) {
             className="w-full px-3 py-2.5 text-sm rounded-cell border border-border-strong focus:outline-none focus:ring-2 focus:ring-accent"
           />
         </div>
+        {!isLogin && (
+          <div>
+            <label htmlFor="authConfirmPassword" className="block text-xs font-semibold text-text-muted mb-1">
+              Nhập lại mật khẩu
+            </label>
+            <input
+              id="authConfirmPassword"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Nhập lại mật khẩu..."
+              value={auth.confirmPasswordValue}
+              onChange={(event) => auth.setConfirmPasswordValue(event.target.value)}
+              onKeyDown={submitOnEnter}
+              className="w-full px-3 py-2.5 text-sm rounded-cell border border-border-strong focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+        )}
         <div className="text-right">
           <button id="forgotPwBtn" type="button" onClick={onForgotPassword} className="text-xs font-medium text-primary hover:text-accent-text hover:underline">
             Quên mật khẩu?

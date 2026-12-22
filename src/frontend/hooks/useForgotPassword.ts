@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FORGOT_CLOSE_DELAY_MS } from '~/frontend/constants';
+import { FORGOT_CLOSE_DELAY_MS, PASSWORD_MISMATCH_TEXT } from '~/frontend/constants';
 import { confirmReset as confirmResetRequest, requestReset } from '~/frontend/services';
 import { describeResendLabel, getErrorMessage, normalizeStudentId } from '~/frontend/utils';
 import type { FormMessage } from '~/frontend/types/ui';
@@ -11,6 +11,7 @@ export interface UseForgotPasswordResult {
   studentId: string;
   otp: string;
   newPassword: string;
+  confirmPassword: string;
   isStep2Visible: boolean;
   sendLabel: string;
   isSendDisabled: boolean;
@@ -18,6 +19,7 @@ export interface UseForgotPasswordResult {
   setStudentId: (value: string) => void;
   setOtp: (value: string) => void;
   setNewPassword: (value: string) => void;
+  setConfirmPassword: (value: string) => void;
   open: (currentAuthId: string) => void;
   close: () => void;
   sendOtp: () => Promise<void>;
@@ -36,6 +38,7 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
   const [studentId, setStudentId] = useState('');
   const [otp, setOtp] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [isStep2Visible, setStep2Visible] = useState(false);
   const [message, setMessage] = useState<FormMessage | null>(null);
   const countdown = useResendCountdown();
@@ -47,6 +50,7 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     setStudentId(currentId);
     setOtp('');
     setNewPassword('');
+    setConfirmPassword('');
     setStep2Visible(false);
     setMessage(null);
     stopCountdown();
@@ -92,6 +96,10 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
   const confirmReset = useCallback(async () => {
     const id = normalizeStudentId(studentId);
     const trimmedOtp = otp.trim();
+    if (newPassword !== confirmPassword) {
+      setMessage({ text: PASSWORD_MISMATCH_TEXT, tone: 'error' });
+      return;
+    }
     try {
       const result = await confirmResetRequest(id, trimmedOtp, newPassword);
       if (!result.ok) throw new Error(result.body.error);
@@ -101,7 +109,7 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     } catch (error) {
       setMessage({ text: getErrorMessage(error), tone: 'error' });
     }
-  }, [studentId, otp, newPassword, onResetConfirmed]);
+  }, [studentId, otp, newPassword, confirmPassword, onResetConfirmed]);
 
   const sendLabel = resolveSendLabel(isStep2Visible, countdown.secondsLeft);
   const isSendDisabled = countdown.secondsLeft > 0;
@@ -111,6 +119,7 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     studentId,
     otp,
     newPassword,
+    confirmPassword,
     isStep2Visible,
     sendLabel,
     isSendDisabled,
@@ -118,6 +127,7 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     setStudentId,
     setOtp,
     setNewPassword,
+    setConfirmPassword,
     open,
     close,
     sendOtp,

@@ -79,6 +79,21 @@ export function ForgotPasswordModal({ forgot }: ForgotPasswordModalProps) {
               className="w-full px-3 py-2 text-xs rounded-cell border border-border-strong focus:outline-none focus:ring-2 focus:ring-accent"
             />
           </div>
+          <div>
+            <label htmlFor="forgotConfirmPwInput" className="block text-xs font-semibold text-text-muted mb-1">
+              Nhập lại mật khẩu mới
+            </label>
+            <input
+              id="forgotConfirmPwInput"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Nhập lại mật khẩu mới..."
+              value={forgot.confirmPassword}
+              onChange={(event) => forgot.setConfirmPassword(event.target.value)}
+              onKeyDown={confirmOnEnter}
+              className="w-full px-3 py-2 text-xs rounded-cell border border-border-strong focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
           <button id="confirmResetBtn" onClick={forgot.confirmReset} className="w-full py-2.5 rounded-cell text-xs font-semibold bg-success hover:opacity-90 text-on-primary">
             Xác nhận đổi mật khẩu
           </button>
