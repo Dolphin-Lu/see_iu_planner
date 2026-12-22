@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { GUEST_LABEL } from '~/frontend/constants';
+import { GUEST_LABEL, PASSWORD_MISMATCH_TEXT } from '~/frontend/constants';
 import { authenticate, confirmRegister, logoutRequest, resendOtp, verifyEmail } from '~/frontend/services';
 import { useAuthStore, useProgressStore } from '~/frontend/store';
 import { describeResendLabel, detectMajorFromStudentId, isSignedIn, normalizeStudentId } from '~/frontend/utils';
@@ -16,6 +16,7 @@ export interface UseAuthResult {
   mode: AuthMode;
   studentIdValue: string;
   passwordValue: string;
+  confirmPasswordValue: string;
   errorText: string | null;
   isOtpStep: boolean;
   otpValue: string;
@@ -26,6 +27,7 @@ export interface UseAuthResult {
   isLogoutVisible: boolean;
   setStudentIdValue: (value: string) => void;
   setPasswordValue: (value: string) => void;
+  setConfirmPasswordValue: (value: string) => void;
   setOtpValue: (value: string) => void;
   backToCredentials: () => void;
   submitOtp: () => Promise<void>;
@@ -106,6 +108,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
   const [mode, setMode] = useState<AuthMode>('login');
   const [studentIdValue, setStudentIdValue] = useState('');
   const [passwordValue, setPasswordValue] = useState('');
+  const [confirmPasswordValue, setConfirmPasswordValue] = useState('');
   const [errorText, setErrorText] = useState<string | null>(null);
   const [otpPurpose, setOtpPurpose] = useState<OtpPurpose | null>(null);
   const [otpValue, setOtpValue] = useState('');
@@ -139,6 +142,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     setMode(nextMode);
     setStudentIdValue(prefilledId);
     setPasswordValue('');
+    setConfirmPasswordValue('');
     setErrorText(null);
     setOtpPurpose(null);
     setOtpValue('');
@@ -215,6 +219,11 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
       setErrorText('Vui lòng nhập MSSV và mật khẩu (>= 4 ký tự).');
       return;
     }
+    const isMismatch = submitMode === 'register' && password !== confirmPasswordValue;
+    if (isMismatch) {
+      setErrorText(PASSWORD_MISMATCH_TEXT);
+      return;
+    }
 
     const current = useProgressStore.getState();
     const detectedMajor = detectMajorFromStudentId(id);
@@ -245,7 +254,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     } catch {
       setErrorText('Không kết nối được server Vercel.');
     }
-  }, [studentIdValue, passwordValue, mode, finishSignIn, showOtpStep]);
+  }, [studentIdValue, passwordValue, confirmPasswordValue, mode, finishSignIn, showOtpStep]);
 
   const submitOtp = useCallback(async () => {
     const id = normalizeStudentId(studentIdValue);
@@ -309,6 +318,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     mode,
     studentIdValue,
     passwordValue,
+    confirmPasswordValue,
     errorText,
     isOtpStep,
     otpValue,
@@ -319,6 +329,7 @@ export function useAuth(detection: StudentIdDetection): UseAuthResult {
     isLogoutVisible,
     setStudentIdValue,
     setPasswordValue,
+    setConfirmPasswordValue,
     setOtpValue,
     backToCredentials,
     submitOtp,

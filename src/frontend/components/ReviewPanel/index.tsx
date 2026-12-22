@@ -168,7 +168,7 @@ function TimetableRow(props: { session: TimetableSession; index: number; warning
 
   return (
     <tr className={`border-t border-border ${rowClass}`} title={rowWarnings.join(' ')}>
-      <td className="px-2 py-1 w-32">
+      <td className="px-2 py-1 min-w-36">
         <input
           aria-label={`Mã môn ${label}`}
           aria-invalid={!isCodeValid}
@@ -192,10 +192,10 @@ function TimetableRow(props: { session: TimetableSession; index: number; warning
           ))}
         </select>
       </td>
-      <td className="px-2 py-1 w-24">
+      <td className="px-2 py-1 min-w-20">
         <input aria-label={`Tiết bắt đầu ${label}`} type="number" min={1} max={TIMETABLE_MAX_PERIOD} className={INPUT_CLASS} value={session.startPeriod} onChange={(event) => handleStartPeriod(event.target.value)} />
       </td>
-      <td className="px-2 py-1 w-24">
+      <td className="px-2 py-1 min-w-20">
         <input aria-label={`Số tiết ${label}`} type="number" min={1} max={TIMETABLE_MAX_PERIOD_COUNT} className={INPUT_CLASS} value={session.periodCount} onChange={(event) => handlePeriodCount(event.target.value)} />
       </td>
       <td className="px-2 py-1 min-w-28">
@@ -224,7 +224,7 @@ function TimetableTable(props: { data: ExtractionData; review: UseReviewDraftRes
     <div className="space-y-3">
       <label className="block text-sm font-semibold text-text">
         Học kỳ / năm học (hiện dưới tiêu đề)
-        <input className={`${INPUT_CLASS} mt-1`} value={termValue} placeholder="HỌC KỲ 2 • NĂM HỌC 2026 - 2027" onChange={(event) => props.review.editTerm(event.target.value)} />
+        <input className={`${INPUT_CLASS} mt-1`} value={termValue} placeholder="VD: Học kỳ 2 • Năm học 2026 - 2027" onChange={(event) => props.review.editTerm(event.target.value)} />
       </label>
       <div className="overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full min-w-5xl">
