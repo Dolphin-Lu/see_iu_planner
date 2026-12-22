@@ -1,3 +1,4 @@
+import type { CurriculumData } from '~/shared/types/extraction';
 export interface CellRect {
   left: number;
   top: number;
@@ -38,6 +39,7 @@ export interface LinkGeometry {
   path: string;
   midX: number;
   midY: number;
+  isStraight: boolean;
 }
 
 export interface Point {
@@ -103,7 +105,9 @@ export interface TimetableConflict {
 
 export interface TimetableBlock {
   index: number;
+  courseCode: string;
   courseName: string;
+  dateText: string;
   room: string | null;
   dayOfWeek: number;
   startPeriod: number;
@@ -121,3 +125,57 @@ export type DiagramScreen = 'start' | 'review' | 'view';
 export type SemesterItem =
   | { type: 'single'; courseIndex: number }
   | { type: 'group'; label: string; courseIndexes: number[] };
+
+export interface LibraryProgramInfo {
+  id: string;
+  major: string;
+  name: string;
+  track: string | null;
+}
+
+export interface LibraryFaculty {
+  id: string;
+  name: string;
+  source: string;
+  trackLabel: string;
+  programs: LibraryProgramInfo[];
+}
+
+export interface LibraryProgram extends LibraryProgramInfo {
+  totalCredits: number;
+  // Điều kiện handbook ghi bằng chữ (tín chỉ tối thiểu, chứng chỉ), không vẽ được thành đường nối.
+  conditions: string[];
+  curriculum: CurriculumData;
+}
+
+export interface LibraryData {
+  programs: LibraryProgram[];
+}
+
+export interface LibrarySelection {
+  facultyId: string;
+  major: string;
+  track: string | null;
+}
+
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+// Quan hệ nhặt từ phần mô tả môn trong PDF, tra theo mã môn.
+export type RequisiteKind = 'prerequisites' | 'corequisites';
+
+// Dòng không ghi mã môn, chỉ có chữ (thường là tên môn).
+export interface RequisiteNote {
+  kind: RequisiteKind;
+  text: string;
+}
+
+export interface RequisiteEntry {
+  prerequisites: string[];
+  corequisites: string[];
+  notes: RequisiteNote[];
+}
+
+export type RequisiteMap = Record<string, RequisiteEntry>;

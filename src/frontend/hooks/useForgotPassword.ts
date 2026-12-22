@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 import { FORGOT_CLOSE_DELAY_MS } from '~/frontend/constants';
 import { confirmReset as confirmResetRequest, requestReset } from '~/frontend/services';
-import { getErrorMessage, normalizeStudentId } from '~/frontend/utils';
+import { describeResendLabel, getErrorMessage, normalizeStudentId } from '~/frontend/utils';
 import type { FormMessage } from '~/frontend/types/ui';
+import type { ApiCallResult } from '~/shared/types/api';
+import { useResendCountdown } from './useResendCountdown';
 
 export interface UseForgotPasswordResult {
   isOpen: boolean;
@@ -10,6 +12,8 @@ export interface UseForgotPasswordResult {
   otp: string;
   newPassword: string;
   isStep2Visible: boolean;
+  sendLabel: string;
+  isSendDisabled: boolean;
   message: FormMessage | null;
   setStudentId: (value: string) => void;
   setOtp: (value: string) => void;
@@ -20,6 +24,13 @@ export interface UseForgotPasswordResult {
   confirmReset: () => Promise<void>;
 }
 
+function resolveSendLabel(isStep2Visible: boolean, secondsLeft: number): string {
+  if (!isStep2Visible) {
+    return 'Gửi mã OTP';
+  }
+  return describeResendLabel(secondsLeft);
+}
+
 export function useForgotPassword(onResetConfirmed: (studentId: string) => void): UseForgotPasswordResult {
   const [isOpen, setOpen] = useState(false);
   const [studentId, setStudentId] = useState('');
@@ -27,6 +38,9 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
   const [newPassword, setNewPassword] = useState('');
   const [isStep2Visible, setStep2Visible] = useState(false);
   const [message, setMessage] = useState<FormMessage | null>(null);
+  const countdown = useResendCountdown();
+  const startCountdown = countdown.start;
+  const stopCountdown = countdown.stop;
 
   const open = useCallback((currentAuthId: string) => {
     const currentId = normalizeStudentId(currentAuthId);
@@ -35,12 +49,24 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     setNewPassword('');
     setStep2Visible(false);
     setMessage(null);
+    stopCountdown();
     setOpen(true);
-  }, []);
+  }, [stopCountdown]);
 
   const close = useCallback(() => {
     setOpen(false);
   }, []);
+
+  const startWaitFromError = useCallback(
+    (result: ApiCallResult) => {
+      const waitSeconds = result.body.details?.retryAfterSeconds;
+      if (waitSeconds) {
+        startCountdown(waitSeconds);
+        setStep2Visible(true);
+      }
+    },
+    [startCountdown],
+  );
 
   const sendOtp = useCallback(async () => {
     const id = normalizeStudentId(studentId);
@@ -51,13 +77,17 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     }
     try {
       const result = await requestReset(id);
-      if (!result.ok) throw new Error(result.body.error);
+      if (!result.ok) {
+        startWaitFromError(result);
+        throw new Error(result.body.error);
+      }
       setMessage({ text: result.body.message || '', tone: 'success' });
       setStep2Visible(true);
+      startCountdown(result.body.resendAfterSeconds || 0);
     } catch (error) {
       setMessage({ text: getErrorMessage(error), tone: 'error' });
     }
-  }, [studentId]);
+  }, [studentId, startCountdown, startWaitFromError]);
 
   const confirmReset = useCallback(async () => {
     const id = normalizeStudentId(studentId);
@@ -73,12 +103,17 @@ export function useForgotPassword(onResetConfirmed: (studentId: string) => void)
     }
   }, [studentId, otp, newPassword, onResetConfirmed]);
 
+  const sendLabel = resolveSendLabel(isStep2Visible, countdown.secondsLeft);
+  const isSendDisabled = countdown.secondsLeft > 0;
+
   return {
     isOpen,
     studentId,
     otp,
     newPassword,
     isStep2Visible,
+    sendLabel,
+    isSendDisabled,
     message,
     setStudentId,
     setOtp,

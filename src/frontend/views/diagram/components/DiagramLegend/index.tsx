@@ -35,7 +35,7 @@ export function DiagramLegend() {
           </li>
         ))}
       </ul>
-      <p>Rê chuột vào một môn để xem tiên quyết và song hành. Trên điện thoại: chạm vào môn, chạm chỗ trống để bỏ chọn.</p>
+      <p>Mũi tên chỉ nối tới cột kế bên; môn ở xa ghi ở dòng “Cần” trong ô. Rê chuột (điện thoại: chạm) vào một môn để xem đủ đường nối của môn đó.</p>
     </div>
   );
 }

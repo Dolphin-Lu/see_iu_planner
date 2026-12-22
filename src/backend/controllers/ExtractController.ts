@@ -1,8 +1,12 @@
 import 'server-only';
 import {
+  MAX_CURRICULUM_BODY_BYTES,
+  MAX_CURRICULUM_TEXT_CHARS,
   MAX_JSON_BODY_BYTES,
+  MAX_NAME_LENGTH,
   MAX_PASTE_BODY_BYTES,
   MAX_PASTE_CHARS,
+  MAX_PROGRAM_HINT_CHARS,
   MAX_UPLOAD_BYTES,
   MULTIPART_OVERHEAD_BYTES,
 } from '~/backend/config/extractConfig';
@@ -18,7 +22,8 @@ import type { HttpResponder } from '~/backend/infra/http/HttpResponder';
 import type { RequestAuthenticator } from '~/backend/infra/http/RequestAuthenticator';
 import type { FileSignatureDetector } from '~/backend/infra/FileSignatureDetector';
 import { PasteTextNormalizer } from '~/backend/infra/PasteTextNormalizer';
-import type { ExtractionService } from '~/backend/services/ExtractionService';
+import { TextSanitizer } from '~/backend/infra/TextSanitizer';
+import type { ExtractionService, ProgramSelection } from '~/backend/services/ExtractionService';
 import type { SessionSubject } from '~/shared/types/api';
 import type { ExtractApiResult } from '~/shared/types/extraction';
 
@@ -34,6 +39,8 @@ export class ExtractController {
     private readonly detector: FileSignatureDetector,
     private readonly pasteNormalizer: PasteTextNormalizer = new PasteTextNormalizer(),
   ) {}
+
+  private readonly sanitizer = new TextSanitizer();
 
   async handle(request: Request): Promise<Response> {
     const result = await this.route(request);
@@ -82,6 +89,9 @@ export class ExtractController {
     if (action === '') {
       return this.handleUpload(request, subject);
     }
+    if (action === 'timetable_save') {
+      return this.handleTimetableSave(request, subject);
+    }
     if (action === 'confirm') {
       return this.handleConfirm(request, subject);
     }
@@ -115,10 +125,46 @@ export class ExtractController {
     if (!mimeType) {
       throw new AppError(extractErrors.BAD_TYPE);
     }
-    return this.service.extract(subject, bytes, mimeType);
+    const target = new URL(request.url).searchParams.get('target');
+    const forTimetable = target === 'timetable';
+    return this.service.extract(subject, bytes, mimeType, forTimetable);
+  }
+
+  // Chữ lấy sẵn từ PDF handbook (target=curriculum): dài hơn ô dán thời khóa biểu, kèm gợi ý ngành của người dùng.
+  private async handleCurriculumText(request: Request, subject: SessionSubject): Promise<ExtractApiResult> {
+    const body = await this.bodies.readJsonStrict(request, MAX_CURRICULUM_BODY_BYTES);
+    const rawText = typeof body.text === 'string' ? body.text : '';
+    if (rawText.length > MAX_CURRICULUM_TEXT_CHARS) {
+      throw new AppError(extractErrors.CURRICULUM_TEXT_TOO_LONG);
+    }
+    const text = this.pasteNormalizer.normalize(rawText);
+    if (text.length === 0) {
+      throw new AppError(extractErrors.TEXT_EMPTY);
+    }
+    const cleanedHint = this.sanitizer.clean(body.programHint, MAX_PROGRAM_HINT_CHARS);
+    const programHint = cleanedHint ?? '';
+    const selection = this.readProgramSelection(body);
+    return this.service.extractCurriculumText(subject, text, programHint, selection);
+  }
+
+  // Doc lai theo chuong trinh da chon: can ca id ban tam va ten chuong trinh.
+  private readProgramSelection(body: Record<string, unknown>): ProgramSelection | null {
+    const extractionId = typeof body.extractionId === 'string' ? body.extractionId : '';
+    const program = this.sanitizer.clean(body.program, MAX_NAME_LENGTH);
+    if (extractionId === '' && program === null) {
+      return null;
+    }
+    if (extractionId === '' || program === null) {
+      throw new AppError(extractErrors.PROGRAM_CHOICE_INVALID);
+    }
+    return { extractionId, program };
   }
 
   private async handlePaste(request: Request, subject: SessionSubject): Promise<ExtractApiResult> {
+    const target = new URL(request.url).searchParams.get('target');
+    if (target === 'curriculum') {
+      return this.handleCurriculumText(request, subject);
+    }
     const body = await this.bodies.readJsonStrict(request, MAX_PASTE_BODY_BYTES);
     const rawText = typeof body.text === 'string' ? body.text : '';
     if (rawText.length > MAX_PASTE_CHARS) {
@@ -149,6 +195,11 @@ export class ExtractController {
     const body = await this.bodies.readJsonStrict(request, MAX_JSON_BODY_BYTES);
     const id = typeof body.extractionId === 'string' ? body.extractionId : '';
     return this.service.confirm(subject, id, body.data);
+  }
+
+  private async handleTimetableSave(request: Request, subject: SessionSubject): Promise<ExtractApiResult> {
+    const body = await this.bodies.readJsonStrict(request, MAX_JSON_BODY_BYTES);
+    return this.service.saveTimetable(subject, body.term, body.sessions);
   }
 
   private async handleDelete(request: Request, subject: SessionSubject): Promise<ExtractApiResult> {

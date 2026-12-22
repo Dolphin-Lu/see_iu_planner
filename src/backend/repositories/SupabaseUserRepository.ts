@@ -1,5 +1,6 @@
 import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { StudentEmail } from '~/backend/infra/StudentEmail';
 import { SupabaseGateway } from '~/backend/infra/SupabaseGateway';
 import type { AccountSummary, AuthRecord, Role } from '~/shared/types/api';
 import type { UserRepository } from './UserRepository';
@@ -13,6 +14,8 @@ interface UserRow {
   created_at: string;
   updated_at: string;
   reset_at: string | null;
+  email: string | null;
+  email_verified_at: string | null;
 }
 
 interface UserWrite {
@@ -23,6 +26,8 @@ interface UserWrite {
   created_at?: string;
   updated_at?: string;
   reset_at?: string | null;
+  email?: string;
+  email_verified_at?: string;
 }
 
 export class SupabaseUserRepository implements UserRepository {
@@ -54,6 +59,10 @@ export class SupabaseUserRepository implements UserRepository {
     if (record.resetAt) {
       row.reset_at = record.resetAt;
     }
+    if (record.emailVerifiedAt) {
+      row.email = StudentEmail.forStudent(studentId);
+      row.email_verified_at = record.emailVerifiedAt;
+    }
     const result = await this.db.from('users').upsert(row, { onConflict: 'student_id' });
     SupabaseGateway.ensure(result.error, 'users.save');
   }
@@ -78,6 +87,9 @@ export class SupabaseUserRepository implements UserRepository {
     };
     if (row.reset_at) {
       record.resetAt = row.reset_at;
+    }
+    if (row.email_verified_at) {
+      record.emailVerifiedAt = row.email_verified_at;
     }
     return record;
   }

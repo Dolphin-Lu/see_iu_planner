@@ -10,11 +10,18 @@ import type { UseSavedExtractionsResult } from './useSavedExtractions';
 import { useUploadFile } from './useUploadFile';
 import type { ExtractedResult, UseUploadFileResult } from './useUploadFile';
 
+// Tài liệu có nhiều chương trình: id bản tạm ở máy chủ và các tên để người dùng chọn.
+export interface ProgramChoiceState {
+  extractionId: string;
+  programs: string[];
+}
+
 export interface UseExtractionFlowResult {
   screen: DiagramScreen;
   viewData: ExtractionData | null;
   isUnknown: boolean;
   isWrongKind: boolean;
+  programChoice: ProgramChoiceState | null;
   upload: UseUploadFileResult;
   review: UseReviewDraftResult;
   saved: UseSavedExtractionsResult;
@@ -22,17 +29,20 @@ export interface UseExtractionFlowResult {
   handleExtracted: (result: ExtractedResult) => void;
   backToStart: () => void;
   resetToStart: () => void;
+  openView: () => void;
   confirmReview: () => Promise<void>;
   openSaved: (id: string) => Promise<void>;
 }
 
 // Luồng chung của hai trang "Vẽ sơ đồ" và "Vẽ thời khóa biểu": đọc -> soát -> xác nhận -> xem.
 // expectedKind: loại dữ liệu trang này nhận; đọc ra loại khác thì dừng và báo để sang trang kia.
-export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boolean): UseExtractionFlowResult {
+// prepareData: chỉnh dữ liệu vừa đọc trước khi đưa vào màn soát (phải là hàm ổn định).
+export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boolean, prepareData?: (data: ExtractionData) => ExtractionData): UseExtractionFlowResult {
   const [screen, setScreen] = useState<DiagramScreen>('start');
   const [viewData, setViewData] = useState<ExtractionData | null>(null);
   const [isUnknown, setUnknown] = useState(false);
   const [isWrongKind, setWrongKind] = useState(false);
+  const [programChoice, setProgramChoice] = useState<ProgramChoiceState | null>(null);
   const review = useReviewDraft();
   const saved = useSavedExtractions(expectedKind, isEnabled);
   const quota = useExtractQuota(isEnabled);
@@ -47,7 +57,17 @@ export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boole
       const resultKind = result.data.kind;
       setUnknown(false);
       setWrongKind(false);
-      if (resultKind === 'unknown' || !result.extractionId) {
+      setProgramChoice(null);
+      if (result.programs && result.extractionId) {
+        setProgramChoice({ extractionId: result.extractionId, programs: result.programs });
+        return;
+      }
+      if (resultKind === 'unknown') {
+        setUnknown(true);
+        return;
+      }
+      // So do can id ban pending de xac nhan; thoi khoa bieu tra thang ve trinh duyet nen khong co id.
+      if (resultKind === 'curriculum' && !result.extractionId) {
         setUnknown(true);
         return;
       }
@@ -55,13 +75,14 @@ export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boole
         setWrongKind(true);
         return;
       }
-      reviewStart(result.extractionId, result.data);
+      const data = prepareData ? prepareData(result.data) : result.data;
+      reviewStart(result.extractionId, data);
       setScreen('review');
     },
-    [expectedKind, reviewStart],
+    [expectedKind, reviewStart, prepareData],
   );
 
-  const upload = useUploadFile(handleExtracted, quotaRefresh);
+  const upload = useUploadFile(handleExtracted, quotaRefresh, expectedKind);
   const uploadClearError = upload.clearError;
   const uploadCancel = upload.cancel;
 
@@ -70,6 +91,7 @@ export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boole
     setViewData(null);
     setUnknown(false);
     setWrongKind(false);
+    setProgramChoice(null);
     uploadClearError();
     setScreen('start');
   }, [reviewReset, uploadClearError]);
@@ -79,6 +101,12 @@ export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boole
     uploadCancel();
     backToStart();
   }, [uploadCancel, backToStart]);
+
+  // Xem man hinh ket qua (thoi khoa bieu: ban nhap); bo du lieu dang soat.
+  const openView = useCallback(() => {
+    reviewReset();
+    setScreen('view');
+  }, [reviewReset]);
 
   const confirmReview = useCallback(async () => {
     const record: ExtractionPublicRecord | null = await review.confirm();
@@ -98,5 +126,5 @@ export function useExtractionFlow(expectedKind: ExtractionKind, isEnabled: boole
     [savedOpen],
   );
 
-  return { screen, viewData, isUnknown, isWrongKind, upload, review, saved, quota, handleExtracted, backToStart, resetToStart, confirmReview, openSaved };
+  return { screen, viewData, isUnknown, isWrongKind, programChoice, upload, review, saved, quota, handleExtracted, backToStart, resetToStart, openView, confirmReview, openSaved };
 }

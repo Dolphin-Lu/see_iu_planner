@@ -43,8 +43,13 @@ export function ForgotPasswordModal({ forgot }: ForgotPasswordModalProps) {
               onKeyDown={sendOtpOnEnter}
               className="flex-1 px-3 py-2 text-xs rounded-cell border border-border-strong uppercase focus:outline-none focus:ring-2 focus:ring-accent"
             />
-            <button id="sendOtpBtn" onClick={forgot.sendOtp} className="px-3 py-2 rounded-cell text-xs font-semibold bg-primary hover:bg-primary-hover text-on-primary shrink-0">
-              Gửi mã OTP
+            <button
+              id="sendOtpBtn"
+              onClick={forgot.sendOtp}
+              disabled={forgot.isSendDisabled}
+              className="px-3 py-2 rounded-cell text-xs font-semibold bg-primary hover:bg-primary-hover text-on-primary shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              {forgot.sendLabel}
             </button>
           </div>
         </div>

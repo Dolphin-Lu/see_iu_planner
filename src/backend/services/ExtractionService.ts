@@ -6,25 +6,47 @@ import {
   EXTRACTION_ID_PATTERN,
   EXTRACT_LIMIT_PER_WINDOW,
   EXTRACT_WINDOW_SECONDS,
+  MAX_FREE_REREADS,
+  MAX_SESSIONS,
   PENDING_TTL_SECONDS,
 } from '~/backend/config/extractConfig';
 import { extract as extractErrors } from '~/backend/constants/errors';
 import { AppError } from '~/backend/errors/AppError';
+import { SourceDayChecker } from '~/backend/infra/SourceDayChecker';
 import { WarningGrouper } from '~/backend/infra/WarningGrouper';
-import { GeminiError, type DocumentExtractor } from '~/backend/infra/GeminiExtractor';
+import { GEMINI_REASON_MAX_TOKENS, GeminiError, type DocumentExtractor } from '~/backend/infra/GeminiExtractor';
 import type { AllowedMimeType } from '~/backend/infra/FileSignatureDetector';
 import type { ExtractionQuotaRepository } from '~/backend/repositories/ExtractionQuotaRepository';
 import type { ExtractionRepository } from '~/backend/repositories/ExtractionRepository';
 import type { SessionSubject } from '~/shared/types/api';
 import type {
+  ExtractApiBody,
   ExtractApiResult,
   ExtractionData,
+  ExtractionKind,
   ExtractionPublicRecord,
   ExtractionRecord,
   ExtractionSummary,
   ExtractQuota,
+  ProgramChoiceMeta,
+  TimetableSession,
 } from '~/shared/types/extraction';
+import { getLastPeriod, isSlotInGrid, isTimetableGridFull, slotsClash } from '~/shared/utils/timetableRules';
 import type { ExtractionValidator } from './ExtractionValidator';
+
+export interface ProgramSelection {
+  extractionId: string;
+  program: string;
+}
+
+// Ngữ cảnh đọc sơ đồ từ chữ: hash văn bản, id bản pending dùng lại (đọc lại), số lần đọc lại đã dùng.
+interface CurriculumTextContext {
+  textHash: string;
+  reuseId: string | null;
+  retriesUsed: number;
+  // true khi người dùng đã chọn chương trình (đọc lại): không hỏi chọn nữa.
+  isSelected: boolean;
+}
 
 export class ExtractionService {
   private readonly grouper = new WarningGrouper();
@@ -38,15 +60,77 @@ export class ExtractionService {
   ) {}
 
   // Ban pending het han sau 1 gio; ownerId chi lay tu token.
-  async extract(subject: SessionSubject, bytes: Uint8Array, mimeType: AllowedMimeType): Promise<ExtractApiResult> {
+  // forTimetable: trang thoi khoa bieu goi len; luoi da kin thi tu choi TRUOC khi tru luot.
+  async extract(subject: SessionSubject, bytes: Uint8Array, mimeType: AllowedMimeType, forTimetable: boolean): Promise<ExtractApiResult> {
+    if (forTimetable) {
+      await this.assertTimetableHasRoom(subject);
+    }
     await this.consumeQuota(subject);
-    return this.readAndFinish(subject, () => this.extractor.extract(bytes, mimeType), false);
+    return this.readAndFinish(subject, () => this.extractor.extract(bytes, mimeType), null);
   }
 
   // Duong van ban dan: dung chung han muc, nhung ket qua bat buoc la thoi khoa bieu.
   async extractText(subject: SessionSubject, text: string): Promise<ExtractApiResult> {
+    await this.assertTimetableHasRoom(subject);
     await this.consumeQuota(subject);
-    return this.readAndFinish(subject, () => this.extractor.extractText(text), true);
+    return this.readAndFinish(subject, () => this.extractor.extractText(text), 'timetable', text);
+  }
+
+  // Chu lay tu lop chu cua PDF handbook: dung chung han muc, ket qua bat buoc la so do (curriculum).
+  // selection co gia tri: doc lai dung chuong trinh nguoi dung chon, MIEN PHI (khong tru luot, toi da MAX_FREE_REREADS lan).
+  async extractCurriculumText(subject: SessionSubject, text: string, programHint: string, selection: ProgramSelection | null): Promise<ExtractApiResult> {
+    const textHash = this.hashText(text);
+    if (selection) {
+      return this.rereadProgram(subject, text, programHint, selection, textHash);
+    }
+    await this.consumeQuota(subject);
+    const context: CurriculumTextContext = { textHash, reuseId: null, retriesUsed: 0, isSelected: false };
+    const call = () => this.extractor.extractCurriculumText(text, programHint, null);
+    return this.readAndFinish(subject, call, 'curriculum', null, context);
+  }
+
+  private hashText(text: string): string {
+    return crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+  }
+
+  // Doc lai khong tru luot: kiem ban pending cua chinh chu, cung van ban (hash), ten nam trong danh sach da thay.
+  private async rereadProgram(subject: SessionSubject, text: string, programHint: string, selection: ProgramSelection, textHash: string): Promise<ExtractApiResult> {
+    const record = await this.findOwn(subject, selection.extractionId);
+    const choice = record && record.status === 'pending' ? record.data.choice : undefined;
+    if (!record || !choice) {
+      throw new AppError(extractErrors.PROGRAM_CHOICE_INVALID);
+    }
+    const isSameText = choice.textHash === textHash;
+    const isKnownProgram = choice.programs.includes(selection.program);
+    if (!isSameText || !isKnownProgram) {
+      throw new AppError(extractErrors.PROGRAM_CHOICE_INVALID);
+    }
+    if (choice.retriesUsed >= MAX_FREE_REREADS) {
+      throw new AppError(extractErrors.PROGRAM_REREAD_LIMIT);
+    }
+    const retriesUsed = choice.retriesUsed + 1;
+    const bumped: ExtractionRecord = { ...record, data: { ...record.data, choice: { ...choice, retriesUsed } } };
+    await this.records.save(bumped, PENDING_TTL_SECONDS);
+    const raw = await this.callGemini(() => this.extractor.extractCurriculumText(text, programHint, selection.program));
+    const context: CurriculumTextContext = { textHash, reuseId: record.id, retriesUsed, isSelected: true };
+    return this.finishExtraction(subject, raw, 'curriculum', context);
+  }
+
+  private async findSavedTimetable(subject: SessionSubject): Promise<ExtractionRecord | null> {
+    const records = await this.records.listByOwner(subject.studentId);
+    const found = records.find((record) => record.status === 'confirmed' && record.kind === 'timetable');
+    return found ?? null;
+  }
+
+  private async assertTimetableHasRoom(subject: SessionSubject): Promise<void> {
+    const saved = await this.findSavedTimetable(subject);
+    if (!saved) {
+      return;
+    }
+    const sessions = saved.data.timetable?.sessions ?? [];
+    if (isTimetableGridFull(sessions)) {
+      throw new AppError(extractErrors.TIMETABLE_FULL);
+    }
   }
 
   async quotaStatus(subject: SessionSubject): Promise<ExtractApiResult> {
@@ -77,12 +161,17 @@ export class ExtractionService {
   private async readAndFinish(
     subject: SessionSubject,
     call: () => Promise<unknown>,
-    timetableOnly: boolean,
+    requiredKind: ExtractionKind | null,
+    sourceText: string | null = null,
+    context: CurriculumTextContext | null = null,
   ): Promise<ExtractApiResult> {
     let raw: unknown | null = null;
     try {
       raw = await this.callGemini(call);
-      return await this.finishExtraction(subject, raw, timetableOnly);
+      if (raw !== null && sourceText !== null) {
+        new SourceDayChecker(sourceText).correct(raw);
+      }
+      return await this.finishExtraction(subject, raw, requiredKind, context);
     } catch (err) {
       if (this.isProviderFailure(err)) {
         await this.refundQuota(subject);
@@ -93,7 +182,8 @@ export class ExtractionService {
 
   private isProviderFailure(err: unknown): boolean {
     if (err instanceof AppError) {
-      return err.code === extractErrors.READ_FAILED.code || err.code === extractErrors.BAD_RESULT.code;
+      const providerCodes = [extractErrors.READ_FAILED.code, extractErrors.BAD_RESULT.code, extractErrors.DOCUMENT_TOO_LONG.code];
+      return providerCodes.includes(err.code);
     }
     return true;
   }
@@ -115,7 +205,12 @@ export class ExtractionService {
     return target.toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' });
   }
 
-  private async finishExtraction(subject: SessionSubject, raw: unknown | null, timetableOnly: boolean): Promise<ExtractApiResult> {
+  private async finishExtraction(
+    subject: SessionSubject,
+    raw: unknown | null,
+    requiredKind: ExtractionKind | null,
+    context: CurriculumTextContext | null = null,
+  ): Promise<ExtractApiResult> {
     if (raw === null) {
       throw new AppError(extractErrors.READ_FAILED);
     }
@@ -124,17 +219,27 @@ export class ExtractionService {
       throw new AppError(extractErrors.BAD_RESULT);
     }
     const data = outcome.data;
-    if (timetableOnly && data.kind !== 'timetable') {
-      throw new AppError(extractErrors.NOT_TIMETABLE);
-    }
+    this.assertRequiredKind(requiredKind, data.kind);
     data.warnings = this.grouper.group([...data.warnings, ...outcome.errors]).slice(0, 100);
     if (data.kind === 'unknown') {
       return { status: 200, body: { ok: true, extractionId: null, data, warnings: data.warnings } };
     }
+    // Thoi khoa bieu tra thang ve trinh duyet (ban nhap o cache), chi ghi DB khi nguoi dung bam Luu lich.
+    if (data.kind === 'timetable') {
+      return { status: 200, body: { ok: true, extractionId: null, data, warnings: data.warnings } };
+    }
+    if (context?.isSelected) {
+      data.warnings = data.warnings.filter((warning) => !warning.startsWith('Tài liệu có'));
+    }
+    const choice = this.buildChoice(data, context);
+    if (choice) {
+      data.warnings = [];
+      data.choice = choice;
+    }
     const now = new Date().toISOString();
     const expiresAt = new Date(Date.now() + PENDING_TTL_SECONDS * 1000).toISOString();
     const record: ExtractionRecord = {
-      id: this.newId(),
+      id: context?.reuseId ?? this.newId(),
       ownerId: subject.studentId,
       kind: data.kind,
       data,
@@ -144,7 +249,47 @@ export class ExtractionService {
       expiresAt,
     };
     await this.records.save(record, PENDING_TTL_SECONDS);
-    return { status: 200, body: { ok: true, extractionId: record.id, data, warnings: data.warnings } };
+    const shownData = this.withoutChoice(data);
+    const body: ExtractApiBody = { ok: true, extractionId: record.id, data: shownData, warnings: shownData.warnings };
+    if (choice) {
+      body.programChoice = { programs: choice.programs };
+    }
+    return { status: 200, body };
+  }
+
+  // Tài liệu nhiều chương trình mà không đọc được chương trình nào: lưu tạm để người dùng chọn rồi đọc lại miễn phí.
+  private buildChoice(data: ExtractionData, context: CurriculumTextContext | null): ProgramChoiceMeta | null {
+    if (!context || data.kind !== 'curriculum' || !data.curriculum) {
+      return null;
+    }
+    const programs = data.curriculum.programsFound ?? [];
+    const hasCourses = data.curriculum.semesters.length > 0;
+    const isMatched = data.curriculum.matchesHint === true || context.isSelected;
+    if (programs.length < 2 || (hasCourses && isMatched)) {
+      return null;
+    }
+    data.curriculum.semesters = [];
+    data.curriculum.program = null;
+    return { textHash: context.textHash, programs, retriesUsed: context.retriesUsed };
+  }
+
+  private withoutChoice(data: ExtractionData): ExtractionData {
+    const copy: ExtractionData = { ...data };
+    delete copy.choice;
+    return copy;
+  }
+
+  private assertRequiredKind(requiredKind: ExtractionKind | null, actualKind: ExtractionKind): void {
+    if (requiredKind === null || requiredKind === actualKind) {
+      return;
+    }
+    if (requiredKind === 'timetable') {
+      throw new AppError(extractErrors.NOT_TIMETABLE);
+    }
+    if (actualKind === 'unknown') {
+      return;
+    }
+    throw new AppError(extractErrors.NOT_CURRICULUM);
   }
 
   async confirm(subject: SessionSubject, id: string, rawData: unknown): Promise<ExtractApiResult> {
@@ -201,6 +346,76 @@ export class ExtractionService {
     if (missing > 0) {
       throw new AppError(extractErrors.sessionCodeMissing(missing));
     }
+    this.assertTimetableFinal(sessions);
+  }
+
+  // Bản lưu cuối: mọi buổi nằm trong lưới (T2–CN, tiết 1–12) và không đè giờ nhau.
+  private assertTimetableFinal(sessions: TimetableSession[]): void {
+    const outOfGrid = sessions.filter((session) => !isSlotInGrid(session)).length;
+    if (outOfGrid > 0) {
+      throw new AppError(extractErrors.sessionOutOfGrid(outOfGrid));
+    }
+    for (let first = 0; first < sessions.length; first += 1) {
+      for (let second = first + 1; second < sessions.length; second += 1) {
+        this.assertNoClash(sessions[first], sessions[second]);
+      }
+    }
+  }
+
+  private assertNoClash(left: TimetableSession, right: TimetableSession): void {
+    if (!slotsClash(left, right)) {
+      return;
+    }
+    const text = `${left.courseCode} và ${right.courseCode} (thứ ${left.dayOfWeek}, tiết ${left.startPeriod}–${getLastPeriod(left)})`;
+    throw new AppError(extractErrors.sessionsClash(text));
+  }
+
+  // Lưu bản nháp thời khóa biểu từ trình duyệt: kiểm lại toàn bộ rồi ghi đè bản đã xác nhận của chính chủ.
+  async saveTimetable(subject: SessionSubject, rawTerm: unknown, rawSessions: unknown): Promise<ExtractApiResult> {
+    if (!Array.isArray(rawSessions) || rawSessions.length > MAX_SESSIONS) {
+      throw new AppError(extractErrors.INVALID_DATA);
+    }
+    if (rawSessions.length === 0) {
+      await this.removeSavedTimetable(subject);
+      return { status: 200, body: { ok: true } };
+    }
+    const candidate = { kind: 'timetable', confidence: 1, warnings: [], timetable: { term: rawTerm, sessions: rawSessions } };
+    const outcome = this.validator.validate(candidate);
+    if (!outcome.data || outcome.errors.length > 0) {
+      throw new AppError(extractErrors.INVALID_DATA);
+    }
+    const unplacedCount = outcome.data.timetable?.unplaced?.length ?? 0;
+    if (unplacedCount > 0) {
+      throw new AppError(extractErrors.sessionOutOfGrid(unplacedCount));
+    }
+    this.assertTimetableConfirmable(outcome.data);
+    const clean: ExtractionData = {
+      kind: 'timetable',
+      confidence: 1,
+      warnings: [],
+      timetable: { term: outcome.data.timetable?.term ?? null, sessions: outcome.data.timetable?.sessions ?? [] },
+    };
+    const now = new Date().toISOString();
+    const record: ExtractionRecord = {
+      id: this.newId(),
+      ownerId: subject.studentId,
+      kind: 'timetable',
+      data: clean,
+      status: 'confirmed',
+      createdAt: now,
+      updatedAt: now,
+      expiresAt: null,
+    };
+    const saved = await this.records.saveConfirmedTimetable(record);
+    return { status: 200, body: { ok: true, record: this.toPublic(saved) } };
+  }
+
+  private async removeSavedTimetable(subject: SessionSubject): Promise<void> {
+    const saved = await this.findSavedTimetable(subject);
+    if (!saved) {
+      return;
+    }
+    await this.records.remove(subject.studentId, saved.id);
   }
 
   private assertCurriculumConfirmable(data: ExtractionData): void {
@@ -208,6 +423,11 @@ export class ExtractionService {
     const courseCount = semesters.reduce((total, semester) => total + semester.courses.length, 0);
     if (courseCount === 0) {
       throw new AppError(extractErrors.EMPTY_CURRICULUM);
+    }
+    const allCourses = semesters.flatMap((semester) => semester.courses);
+    const invalidCount = allCourses.filter((course) => course.codeInvalid).length;
+    if (invalidCount > 0) {
+      throw new AppError(extractErrors.curriculumCodeInvalid(invalidCount));
     }
   }
 
@@ -251,9 +471,17 @@ export class ExtractionService {
     } catch (err) {
       if (err instanceof GeminiError) {
         console.error('[SEE-IU] Gemini loi:', err.reason);
+        this.assertNotTruncated(err);
         return null;
       }
       throw err;
+    }
+  }
+
+  // Gemini bi cat vi het dung luong dau ra: bao tai lieu qua dai, khong tra ket qua nua voi.
+  private assertNotTruncated(err: GeminiError): void {
+    if (err.reason === GEMINI_REASON_MAX_TOKENS) {
+      throw new AppError(extractErrors.DOCUMENT_TOO_LONG);
     }
   }
 
@@ -266,7 +494,7 @@ export class ExtractionService {
     return {
       id: record.id,
       kind: record.kind,
-      data: record.data,
+      data: this.withoutChoice(record.data),
       status: record.status,
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,

@@ -93,7 +93,32 @@
   --color-tt-cell-7: #9A98DC;
   --color-tt-cell-8: #F9A98B;
   --color-tt-cell-9: #A4D4F0;
-  --timetable-period-width: 5rem;
+  --color-tt-cell-1-border: #5E94CC;
+  --color-tt-cell-2-border: #7FA85B;
+  --color-tt-cell-3-border: #D9BC45;
+  --color-tt-cell-4-border: #6FBF74;
+  --color-tt-cell-5-border: #4DA793;
+  --color-tt-cell-6-border: #55B8B8;
+  --color-tt-cell-7-border: #6F6DC0;
+  --color-tt-cell-8-border: #E07C58;
+  --color-tt-cell-9-border: #6DB0DC;
+  --color-tt-cell-1-edge: #3F74AD;
+  --color-tt-cell-2-edge: #5C8A3A;
+  --color-tt-cell-3-edge: #B89A1E;
+  --color-tt-cell-4-edge: #4A9F50;
+  --color-tt-cell-5-edge: #2F8672;
+  --color-tt-cell-6-edge: #2F9696;
+  --color-tt-cell-7-edge: #4D4BA3;
+  --color-tt-cell-8-edge: #BF5A36;
+  --color-tt-cell-9-edge: #4A8FBF;
+  --color-tt-key-edge: #8F7E55;
+  --color-redact: #000000;
+  --shadow-tt-block: 0 3px 6px 0 rgb(63 52 20 / 0.28);
+  --shadow-tt-card: 0 4px 8px 0 rgb(17 17 17 / 0.3);
+  --shadow-tt-card-hover: 0 10px 18px 0 rgb(17 17 17 / 0.38);
+  --timetable-gap: 0.5rem;
+  --timetable-card-lift: -2px;
+  --timetable-period-width: 6rem;
   --timetable-col-width: 8rem;
   --timetable-row-height: 3.5rem;
 
@@ -330,6 +355,28 @@ body {
   }
 }
 
+/* Thanh bên trượt vào từ trái bằng transform khi vừa đăng nhập, không làm nội dung nhảy. */
+@keyframes sidebar-enter {
+  from {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.sidebar-enter {
+  animation: sidebar-enter var(--duration-base) var(--ease-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-enter {
+    animation: none;
+  }
+}
+
 /* Landing: hiệu ứng chạy bằng CSS, tắt khi máy bật giảm chuyển động. */
 @keyframes landing-drift {
   0% {
@@ -528,12 +575,61 @@ body {
   display: grid;
   grid-template-columns: var(--timetable-period-width) repeat(var(--timetable-day-count), minmax(var(--timetable-col-width), 1fr));
   grid-auto-rows: var(--timetable-row-height);
+  gap: var(--timetable-gap);
+  padding: var(--timetable-gap);
+  /* Rộng đủ cả bảng (không chỉ bằng khung cuộn) để cột Tiết dính trái khi cuộn ngang. */
+  width: max-content;
+  min-width: 100%;
+}
+
+/* Thẻ môn nổi: bóng đổ + hover nhích lên nhẹ (150-220ms), tắt khi máy bật giảm chuyển động. */
+.timetable-card {
+  transition:
+    transform var(--duration-base) var(--ease-soft),
+    box-shadow var(--duration-base) var(--ease-soft);
+}
+
+@media (hover: hover) {
+  .timetable-card:hover {
+    transform: translateY(var(--timetable-card-lift));
+    box-shadow: var(--shadow-tt-card-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timetable-card {
+    transition: none;
+  }
+
+  .timetable-card:hover {
+    transform: none;
+  }
 }
 
 .timetable-sticky-col {
   position: sticky;
   left: 0;
   z-index: 2;
+}
+
+/* Ô trống: chỉ còn nét kẻ mảnh. Mở rộng nửa khe mỗi phía để các nét kẻ nối liền nhau xuyên qua khe lưới. */
+.timetable-line-cell {
+  margin: calc(var(--timetable-gap) / -2);
+  border-right: 1px solid var(--color-tt-line);
+  border-bottom: 1px solid var(--color-tt-line);
+}
+
+.timetable-line-cell-divider {
+  border-bottom: 2px solid var(--color-tt-line-strong);
+}
+
+/* Dải nền đặc dính trái chạy hết chiều cao cột Tiết, phủ cả các khe quanh ô: thẻ chạy phía sau không lộ qua khe. */
+.timetable-sticky-backing {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  margin: calc(var(--timetable-gap) * -1);
+  background: var(--color-tt-bg);
 }
 
 .timetable-sticky-row {

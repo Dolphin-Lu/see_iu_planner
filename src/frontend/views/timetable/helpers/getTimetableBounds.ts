@@ -1,26 +1,26 @@
 import type { TimetableSession } from '~/shared/types/extraction';
-import { DEFAULT_FIRST_DAY, DEFAULT_LAST_DAY, DEFAULT_PERIOD_COUNT } from '~/frontend/views/timetable/constants';
+import {
+  TIMETABLE_FIRST_DAY,
+  TIMETABLE_LAST_DAY,
+  TIMETABLE_LAST_PERIOD,
+} from '~/shared/constants/timetableGrid';
 
 export interface TimetableBounds {
   days: number[];
   periodCount: number;
 }
 
-// Mac dinh Thu Hai-Sau, Tiet 1-10; chi them Thu Bay/CN hoac tiet lon hon khi co buoi roi vao do.
+// Luoi co dinh Thu Hai-Chu nhat, tiet 1-12; ban cu con buoi vuot 12 thi keo dai them de van hien.
 export function getTimetableBounds(sessions: TimetableSession[]): TimetableBounds {
-  let lastDay = DEFAULT_LAST_DAY;
-  let periodCount = DEFAULT_PERIOD_COUNT;
+  let periodCount = TIMETABLE_LAST_PERIOD;
   sessions.forEach((session) => {
     const endPeriod = session.startPeriod + session.periodCount - 1;
-    if (session.dayOfWeek > lastDay) {
-      lastDay = session.dayOfWeek;
-    }
     if (endPeriod > periodCount) {
       periodCount = endPeriod;
     }
   });
   const days: number[] = [];
-  for (let day = DEFAULT_FIRST_DAY; day <= lastDay; day += 1) {
+  for (let day = TIMETABLE_FIRST_DAY; day <= TIMETABLE_LAST_DAY; day += 1) {
     days.push(day);
   }
   return { days, periodCount };
