@@ -20,3 +20,15 @@ export function requestReset(studentId: string): Promise<ApiCallResult> {
 export function confirmReset(studentId: string, otp: string, newPassword: string): Promise<ApiCallResult> {
   return postApi('confirm_reset', { action: 'confirm_reset', studentId, otp, newPassword });
 }
+
+export function confirmRegister(studentId: string, otp: string): Promise<ApiCallResult> {
+  return postApi('confirm_register', { action: 'confirm_register', studentId, otp });
+}
+
+export function verifyEmail(studentId: string, password: string, otp: string): Promise<ApiCallResult> {
+  return postApi('verify_email', { action: 'verify_email', studentId, password, otp });
+}
+
+export function resendOtp(studentId: string, purpose: string, password: string): Promise<ApiCallResult> {
+  return postApi('resend_otp', { action: 'resend_otp', studentId, purpose, password });
+}

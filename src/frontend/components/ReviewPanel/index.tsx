@@ -3,6 +3,7 @@
 import { COURSE_CATEGORIES } from '~/shared/types/extraction';
 import type { CourseCategory, CurriculumCourse, ExtractionData, TimetableSession } from '~/shared/types/extraction';
 import { MAX_CODE_LENGTH } from '~/shared/constants/courseCode';
+import { isSlotInGrid } from '~/shared/utils/timetableRules';
 import {
   CATEGORY_LABELS,
   KIND_LABELS,
@@ -11,7 +12,7 @@ import {
   TIMETABLE_MAX_PERIOD_COUNT,
   TIMETABLE_MIN_DAY,
 } from '~/frontend/constants';
-import { findCourseWarnings, getDayLabel, getReviewBlocker, isValidCourseCode, parseBoundedInt } from '~/frontend/utils';
+import { buildDisplayWarnings, findCourseWarnings, getDayLabel, getReviewBlocker, isValidCourseCode, parseBoundedInt, sortSemestersByOrder } from '~/frontend/utils';
 import type { UseReviewDraftResult } from '~/frontend/hooks';
 import { CodeListInput } from './components/CodeListInput';
 
@@ -20,6 +21,7 @@ interface ReviewPanelProps {
   review: UseReviewDraftResult;
   onConfirm: () => void;
   onReupload: () => void;
+  confirmLabel?: string;
 }
 
 const INPUT_CLASS = 'h-10 w-full rounded-button border border-border bg-surface px-2 text-sm text-text';
@@ -28,38 +30,60 @@ const DAY_OPTIONS: number[] = Array.from({ length: TIMETABLE_MAX_DAY - TIMETABLE
 const HEAD_CELL_CLASS = 'px-2 py-2 text-left text-xs font-semibold text-text-muted';
 const DELETE_CLASS = 'h-10 px-3 rounded-button border border-danger-border text-danger text-xs font-semibold hover:bg-danger-soft transition';
 
-function CurriculumRow(props: { semesterOrder: number; course: CurriculumCourse; warnings: string[]; review: UseReviewDraftResult }) {
-  const { course, review } = props;
+function CurriculumRow(props: { semesterOrder: number; courseIndex: number; course: CurriculumCourse; warnings: string[]; review: UseReviewDraftResult }) {
+  const { course, review, semesterOrder, courseIndex } = props;
   const rowWarnings = findCourseWarnings(course.code, props.warnings);
   const isSuspect = rowWarnings.length > 0;
+  const isCodeEditable = course.codeInvalid === true || course.hasNoCode === true;
+  const isCodeValid = course.code === '' || isValidCourseCode(course.code);
   const rowClass = isSuspect ? 'bg-warning-soft' : '';
+  const codeInputClass = isCodeValid ? INPUT_CLASS : INVALID_INPUT_CLASS;
   const warningText = rowWarnings.join(' ');
+  const label = course.code || `môn ${courseIndex + 1} của học kỳ ${semesterOrder}`;
 
   const handleCredits = (value: string) => {
     const parsed = Number(value);
     const safe = Number.isNaN(parsed) ? 0 : parsed;
-    review.editCourse(course.code, { credits: safe });
+    review.editCourse(semesterOrder, courseIndex, { credits: safe });
+  };
+
+  const handleCode = (value: string) => {
+    const cleaned = value.replace(/\s/g, '').toUpperCase();
+    review.editCourse(semesterOrder, courseIndex, { code: cleaned });
   };
 
   return (
     <tr className={`border-t border-border ${rowClass}`} title={warningText}>
-      <td className="px-2 py-1 text-sm text-text-muted">{props.semesterOrder}</td>
+      <td className="px-2 py-1 text-sm text-text-muted">{semesterOrder}</td>
       <td className="px-2 py-1 text-sm font-semibold text-text whitespace-nowrap">
-        {course.code}
+        {!isCodeEditable && course.code}
+        {course.hasNoCode && course.code === '' && <span className="mr-1 rounded-button bg-surface-muted px-2 py-0.5 text-micro font-bold text-text-muted">Không mã</span>}
+        {course.isElectiveSlot && <span className="ml-1 rounded-button bg-surface-muted px-2 py-0.5 text-micro font-bold text-text-muted">Tự chọn</span>}
+        {isCodeEditable && (
+          <input
+            aria-label={`Mã môn ${label}`}
+            aria-invalid={!isCodeValid}
+            placeholder="VD: EE101"
+            maxLength={MAX_CODE_LENGTH}
+            className={codeInputClass}
+            value={course.code}
+            onChange={(event) => handleCode(event.target.value)}
+          />
+        )}
         {isSuspect && <span className="ml-1 text-micro font-bold text-warning">Nghi sai</span>}
       </td>
       <td className="px-2 py-1 min-w-48">
-        <input aria-label={`Tên ${course.code}`} className={INPUT_CLASS} value={course.name} onChange={(event) => review.editCourse(course.code, { name: event.target.value })} />
+        <input aria-label={`Tên ${label}`} className={INPUT_CLASS} value={course.name} onChange={(event) => review.editCourse(semesterOrder, courseIndex, { name: event.target.value })} />
       </td>
-      <td className="px-2 py-1 w-20">
-        <input aria-label={`Tín chỉ ${course.code}`} type="number" min={0} max={12} className={INPUT_CLASS} value={course.credits} onChange={(event) => handleCredits(event.target.value)} />
+      <td className="px-2 py-1 min-w-20">
+        <input aria-label={`Tín chỉ ${label}`} type="number" min={0} max={12} className={INPUT_CLASS} value={course.credits} onChange={(event) => handleCredits(event.target.value)} />
       </td>
       <td className="px-2 py-1 min-w-40">
         <select
-          aria-label={`Nhóm ${course.code}`}
+          aria-label={`Nhóm ${label}`}
           className={INPUT_CLASS}
           value={course.category}
-          onChange={(event) => review.editCourse(course.code, { category: event.target.value as CourseCategory })}
+          onChange={(event) => review.editCourse(semesterOrder, courseIndex, { category: event.target.value as CourseCategory })}
         >
           {COURSE_CATEGORIES.map((category) => (
             <option key={category} value={category}>
@@ -69,13 +93,13 @@ function CurriculumRow(props: { semesterOrder: number; course: CurriculumCourse;
         </select>
       </td>
       <td className="px-2 py-1 min-w-36">
-        <CodeListInput label={`Tiên quyết ${course.code}`} initialCodes={course.prerequisites} onChange={(codes) => review.editCourse(course.code, { prerequisites: codes })} />
+        <CodeListInput label={`Tiên quyết ${label}`} initialCodes={course.prerequisites} onChange={(codes) => review.editCourse(semesterOrder, courseIndex, { prerequisites: codes })} />
       </td>
       <td className="px-2 py-1 min-w-36">
-        <CodeListInput label={`Song hành ${course.code}`} initialCodes={course.corequisites} onChange={(codes) => review.editCourse(course.code, { corequisites: codes })} />
+        <CodeListInput label={`Song hành ${label}`} initialCodes={course.corequisites} onChange={(codes) => review.editCourse(semesterOrder, courseIndex, { corequisites: codes })} />
       </td>
       <td className="px-2 py-1">
-        <button type="button" className={DELETE_CLASS} onClick={() => review.removeCourse(course.code)}>
+        <button type="button" className={DELETE_CLASS} onClick={() => review.removeCourse(semesterOrder, courseIndex)}>
           Xóa
         </button>
       </td>
@@ -84,7 +108,8 @@ function CurriculumRow(props: { semesterOrder: number; course: CurriculumCourse;
 }
 
 function CurriculumTable(props: { data: ExtractionData; review: UseReviewDraftResult }) {
-  const semesters = props.data.curriculum?.semesters ?? [];
+  const rawSemesters = props.data.curriculum?.semesters ?? [];
+  const semesters = sortSemestersByOrder(rawSemesters);
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full min-w-4xl">
@@ -102,8 +127,8 @@ function CurriculumTable(props: { data: ExtractionData; review: UseReviewDraftRe
         </thead>
         <tbody>
           {semesters.flatMap((semester) =>
-            semester.courses.map((course) => (
-              <CurriculumRow key={`${semester.order}-${course.code}`} semesterOrder={semester.order} course={course} warnings={props.data.warnings} review={props.review} />
+            semester.courses.map((course, courseIndex) => (
+              <CurriculumRow key={`${semester.order}-${courseIndex}`} semesterOrder={semester.order} courseIndex={courseIndex} course={course} warnings={props.data.warnings} review={props.review} />
             )),
           )}
         </tbody>
@@ -117,8 +142,9 @@ function TimetableRow(props: { session: TimetableSession; index: number; warning
   const label = session.courseCode || `buổi ${index + 1}`;
   const isCodeValid = isValidCourseCode(session.courseCode);
   const rowWarnings = findCourseWarnings(session.courseCode, props.warnings);
-  const rowClass = rowWarnings.length > 0 ? 'bg-warning-soft' : '';
-  const codeClass = isCodeValid ? INPUT_CLASS : INVALID_INPUT_CLASS;
+  const isOutside = !isSlotInGrid(session);
+  const rowClass = rowWarnings.length > 0 || isOutside ? 'bg-warning-soft' : '';
+  const codeClass = isCodeValid || isOutside ? INPUT_CLASS : INVALID_INPUT_CLASS;
 
   const handleCode = (value: string) => {
     const cleaned = value.replace(/\s/g, '').toUpperCase();
@@ -152,6 +178,7 @@ function TimetableRow(props: { session: TimetableSession; index: number; warning
           value={session.courseCode}
           onChange={(event) => handleCode(event.target.value)}
         />
+        {isOutside && <span className="block text-micro font-bold text-warning">Chưa xếp được (ngoài lưới)</span>}
       </td>
       <td className="px-2 py-1 min-w-48">
         <input aria-label={`Tên ${label}`} className={INPUT_CLASS} value={session.courseName} onChange={(event) => review.editSession(index, { courseName: event.target.value })} />
@@ -192,6 +219,7 @@ function TimetableRow(props: { session: TimetableSession; index: number; warning
 function TimetableTable(props: { data: ExtractionData; review: UseReviewDraftResult }) {
   const sessions = props.data.timetable?.sessions ?? [];
   const termValue = props.data.timetable?.term ?? '';
+  const unplaced = props.data.timetable?.unplaced ?? [];
   return (
     <div className="space-y-3">
       <label className="block text-sm font-semibold text-text">
@@ -220,6 +248,18 @@ function TimetableTable(props: { data: ExtractionData; review: UseReviewDraftRes
           </tbody>
         </table>
       </div>
+      {unplaced.length > 0 && (
+        <div className="rounded-cell border border-warning bg-warning-soft text-warning text-sm px-3 py-2 space-y-1">
+          <p className="font-semibold">Chưa xếp được ({unplaced.length}): sẽ vào khay &quot;Chưa xếp được&quot; để bạn sửa thứ/tiết sau.</p>
+          <ul className="list-disc pl-5">
+            {unplaced.map((item, index) => (
+              <li key={`${index}-${item.courseCode}`}>
+                {item.courseCode || '(chưa có mã)'} {item.courseName}: {item.reason}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <button type="button" onClick={props.review.addSession} className="h-10 px-4 rounded-button border border-border-strong text-sm font-semibold text-text hover:bg-surface-muted transition">
         Thêm buổi học
       </button>
@@ -227,26 +267,28 @@ function TimetableTable(props: { data: ExtractionData; review: UseReviewDraftRes
   );
 }
 
-export function ReviewPanel({ data, review, onConfirm, onReupload }: ReviewPanelProps) {
+export function ReviewPanel({ data, review, onConfirm, onReupload, confirmLabel = 'Xác nhận' }: ReviewPanelProps) {
   const kindLabel = KIND_LABELS[data.kind];
   const isCurriculum = data.kind === 'curriculum';
   const blockerText = getReviewBlocker(data);
+  const displayWarnings = buildDisplayWarnings(data);
   const isBlocked = blockerText !== null;
   const isConfirmDisabled = review.isSaving || isBlocked;
+  const introText = isCurriculum ? 'Hãy soát và sửa chỗ sai, rồi bấm Xác nhận để lưu và vẽ sơ đồ.' : 'Hãy soát và sửa chỗ sai, rồi bấm Thêm vào lịch. Chưa ghi vào tài khoản cho tới khi bạn bấm Lưu lịch.';
 
   return (
     <section className="space-y-4">
       <div>
         <h2 className="text-lg font-bold text-text">Dữ liệu đọc được</h2>
         <p className="text-sm text-text-muted">
-          Loại: {kindLabel}. Hãy soát và sửa chỗ sai, rồi bấm Xác nhận để lưu và vẽ sơ đồ.
+          Loại: {kindLabel}. {introText}
         </p>
       </div>
-      {data.warnings.length > 0 && (
+      {displayWarnings.length > 0 && (
         <div className="rounded-cell border border-warning bg-warning-soft text-warning text-sm px-3 py-2 space-y-1">
           <p className="font-semibold">Cần kiểm tra các chỗ sau:</p>
           <ul className="list-disc pl-5">
-            {data.warnings.map((warning, index) => (
+            {displayWarnings.map((warning, index) => (
               <li key={`${index}-${warning}`}>{warning}</li>
             ))}
           </ul>
@@ -262,7 +304,7 @@ export function ReviewPanel({ data, review, onConfirm, onReupload }: ReviewPanel
       )}
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={isConfirmDisabled} onClick={onConfirm} className="h-10 px-4 rounded-button bg-accent hover:bg-accent-hover text-on-accent text-sm font-semibold transition disabled:opacity-50">
-          {review.isSaving ? 'Đang lưu…' : 'Xác nhận'}
+          {review.isSaving ? 'Đang lưu…' : confirmLabel}
         </button>
         <button type="button" onClick={onReupload} className="h-10 px-4 rounded-button border border-border-strong text-sm font-semibold text-text hover:bg-surface-muted transition">
           Tải lại file khác

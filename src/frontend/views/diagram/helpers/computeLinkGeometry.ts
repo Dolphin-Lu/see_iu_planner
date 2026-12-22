@@ -4,11 +4,17 @@ import { findPolylineMiddle } from './findPolylineMiddle';
 import { pointsToSegments } from './pointsToSegments';
 import { routeLink } from './routeLink';
 
-// Hinh hoc duong noi hai o: duong truc giao bo goc; ghi nho cac doan vao `used` cho duong ke tiep.
-export function computeLinkGeometry(from: CellRect, to: CellRect, layout: RoutingLayout, used: Segment[]): LinkGeometry {
-  const points = routeLink(from, to, layout, used);
+interface ComputedLink {
+  geometry: LinkGeometry;
+  segments: Segment[];
+}
+
+// Hinh hoc duong noi hai o: duong truc giao bo goc. `used` la cac doan can tranh, `entryOffset` lech do cao diem vao.
+export function computeLinkGeometry(from: CellRect, to: CellRect, layout: RoutingLayout, used: Segment[], entryOffset: number): ComputedLink {
+  const points = routeLink(from, to, layout, used, entryOffset);
   const path = buildRoundedPath(points);
   const middle = findPolylineMiddle(points);
-  used.push(...pointsToSegments(points));
-  return { path, midX: middle.x, midY: middle.y };
+  const segments = pointsToSegments(points);
+  const isStraight = segments.length === 1;
+  return { geometry: { path, midX: middle.x, midY: middle.y, isStraight }, segments };
 }

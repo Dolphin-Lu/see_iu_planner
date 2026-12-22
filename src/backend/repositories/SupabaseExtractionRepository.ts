@@ -80,6 +80,52 @@ export class SupabaseExtractionRepository implements ExtractionRepository {
     return this.toRecord(rows[0]);
   }
 
+  // Chi dung .eq()/.maybeSingle() va gia tri co tham so; khong ghep chuoi vao bo loc.
+  async saveConfirmedTimetable(record: ExtractionRecord): Promise<ExtractionRecord> {
+    const existing = await this.db
+      .from('extractions')
+      .select('id')
+      .eq('owner_id', record.ownerId)
+      .eq('kind', 'timetable')
+      .eq('status', 'confirmed')
+      .maybeSingle();
+    SupabaseGateway.ensure(existing.error, 'extraction.findConfirmedTimetable');
+    if (existing.data) {
+      const existingId = (existing.data as { id: string }).id;
+      return this.updateConfirmedTimetable(record, existingId);
+    }
+    return this.insertConfirmedTimetable(record);
+  }
+
+  private async updateConfirmedTimetable(record: ExtractionRecord, existingId: string): Promise<ExtractionRecord> {
+    const changes = { data: record.data, warnings: record.data.warnings };
+    const result = await this.db
+      .from('extractions')
+      .update(changes)
+      .eq('owner_id', record.ownerId)
+      .eq('id', existingId)
+      .select('*')
+      .single();
+    SupabaseGateway.ensure(result.error, 'extraction.updateConfirmedTimetable');
+    return this.toRecord(result.data as ExtractionRow);
+  }
+
+  private async insertConfirmedTimetable(record: ExtractionRecord): Promise<ExtractionRecord> {
+    const row = {
+      id: record.id,
+      owner_id: record.ownerId,
+      kind: 'timetable',
+      status: 'confirmed',
+      data: record.data,
+      warnings: record.data.warnings,
+      created_at: record.createdAt,
+      expires_at: null,
+    };
+    const result = await this.db.from('extractions').insert(row).select('*').single();
+    SupabaseGateway.ensure(result.error, 'extraction.insertConfirmedTimetable');
+    return this.toRecord(result.data as ExtractionRow);
+  }
+
   async purgeExpiredPending(ownerId: string): Promise<void> {
     const nowIso = new Date().toISOString();
     const result = await this.db

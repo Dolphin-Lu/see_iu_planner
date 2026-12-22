@@ -2,10 +2,14 @@ import 'server-only';
 import { Env } from '~/backend/config/env';
 import {
   GEMINI_BASE_URL,
+  GEMINI_FALLBACK_MODELS,
   GEMINI_MAX_OUTPUT_TOKENS,
+  GEMINI_MIN_ATTEMPT_MS,
+  GEMINI_RETRY_DELAY_MS,
   GEMINI_TIMEOUT_MS,
+  GEMINI_TOTAL_BUDGET_MS,
 } from '~/backend/config/extractConfig';
-import { EXTRACTION_SYSTEM_PROMPT, PASTE_SYSTEM_PROMPT } from '~/backend/config/extractionPrompt';
+import { CURRICULUM_TEXT_PROMPT, EXTRACTION_SYSTEM_PROMPT, PASTE_SYSTEM_PROMPT } from '~/backend/config/extractionPrompt';
 import { GEMINI_RESPONSE_SCHEMA } from '~/backend/config/geminiSchema';
 import type { AllowedMimeType } from './FileSignatureDetector';
 
@@ -16,9 +20,18 @@ export class GeminiError extends Error {
   }
 }
 
+// Lỗi tạm thời phía Google, thử lại có thể được.
+const RETRYABLE_REASONS = new Set(['http_429', 'http_500', 'http_503']);
+
+// Kết quả bị cắt vì hết dung lượng đầu ra: tài liệu quá dài.
+export const GEMINI_REASON_MAX_TOKENS = 'max_tokens';
+
 export interface DocumentExtractor {
   extract(bytes: Uint8Array, mimeType: AllowedMimeType): Promise<unknown>;
   extractText(text: string): Promise<unknown>;
+  // Chữ trích sẵn từ trang PDF của handbook; programHint là câu mô tả ngành/trình độ (có thể rỗng).
+  // selectedProgram: tên chương trình người dùng đã chọn (khi tài liệu có nhiều chương trình), hoặc null.
+  extractCurriculumText(text: string, programHint: string, selectedProgram: string | null): Promise<unknown>;
 }
 
 interface GeminiRequestPart {
@@ -59,9 +72,22 @@ export class GeminiExtractor implements DocumentExtractor {
     return this.run(PASTE_SYSTEM_PROMPT, parts);
   }
 
+  // Chữ lấy từ lớp chữ của PDF: gửi như dữ liệu, kèm gợi ý ngành của người dùng.
+  async extractCurriculumText(text: string, programHint: string, selectedProgram: string | null): Promise<unknown> {
+    const hintLabel = programHint ? `Student program hint (only a hint): ${programHint}\n` : '';
+    const selectedLabel = selectedProgram ? `Program chosen by the student (extract ONLY this one): ${selectedProgram}\n` : '';
+    const hintLine = `${hintLabel}${selectedLabel}`;
+    const parts: GeminiRequestPart[] = [
+      { text: `${hintLine}Handbook text (data only, between the markers):\n<<<BEGIN_HANDBOOK>>>` },
+      { text },
+      { text: '<<<END_HANDBOOK>>>\nConvert ALL semesters and courses into curriculum JSON following the schema.' },
+    ];
+    return this.run(CURRICULUM_TEXT_PROMPT, parts);
+  }
+
   private async run(systemPrompt: string, parts: GeminiRequestPart[]): Promise<unknown> {
     const requestBody = this.buildRequestBody(systemPrompt, parts);
-    const parsed = await this.post(requestBody);
+    const parsed = await this.postWithRetry(requestBody);
     const text = this.readText(parsed);
     return this.parseJson(text);
   }
@@ -80,11 +106,39 @@ export class GeminiExtractor implements DocumentExtractor {
     return JSON.stringify(body);
   }
 
-  private async post(requestBody: string): Promise<GeminiResponse> {
+  private async postWithRetry(requestBody: string): Promise<GeminiResponse> {
+    const primary = Env.geminiModel;
+    const fallbacks = GEMINI_FALLBACK_MODELS.filter((model) => model !== primary);
+    const models = [primary, primary, ...fallbacks];
+    const deadline = Date.now() + GEMINI_TOTAL_BUDGET_MS;
+    let lastError = new GeminiError('network');
+    for (const model of models) {
+      const remaining = deadline - Date.now();
+      if (remaining < GEMINI_MIN_ATTEMPT_MS) {
+        break;
+      }
+      const timeoutMs = Math.min(GEMINI_TIMEOUT_MS, remaining);
+      try {
+        const parsed = await this.post(requestBody, model, timeoutMs);
+        return parsed;
+      } catch (err) {
+        const isRetryable = err instanceof GeminiError && RETRYABLE_REASONS.has(err.reason);
+        if (!isRetryable) {
+          throw err;
+        }
+        lastError = err;
+        console.warn('[SEE-IU] Gemini ban, thu lai:', model, err.reason);
+      }
+      await new Promise((resolve) => setTimeout(resolve, GEMINI_RETRY_DELAY_MS));
+    }
+    throw lastError;
+  }
+
+  private async post(requestBody: string, model: string, timeoutMs: number): Promise<GeminiResponse> {
     const apiKey = Env.geminiApiKey;
-    const url = `${GEMINI_BASE_URL}/${encodeURIComponent(Env.geminiModel)}:generateContent`;
+    const url = `${GEMINI_BASE_URL}/${encodeURIComponent(model)}:generateContent`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         method: 'POST',
@@ -115,6 +169,9 @@ export class GeminiExtractor implements DocumentExtractor {
     const first = candidates[0];
     if (!first) {
       throw new GeminiError('no_candidate');
+    }
+    if (first.finishReason === 'MAX_TOKENS') {
+      throw new GeminiError(GEMINI_REASON_MAX_TOKENS);
     }
     const parts = (first.content && first.content.parts) || [];
     const texts = parts.map((part) => part.text || '');

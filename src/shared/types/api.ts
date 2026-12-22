@@ -23,6 +23,8 @@ export interface AuthRecord {
   createdAt?: string;
   updatedAt?: string;
   resetAt?: string;
+  // Co gia tri = email truong da duoc xac nhan bang OTP. Tai khoan cu chua co.
+  emailVerifiedAt?: string;
 }
 
 export interface AccountSummary {
@@ -32,14 +34,37 @@ export interface AccountSummary {
   updatedAt: string | null;
 }
 
+// Muc dich cua ma OTP: tach rieng de ma nay khong dung duoc cho viec khac.
+export type OtpPurpose = 'register' | 'verify' | 'reset';
+
+// Ban dang ky cho OTP: tai khoan CHUA duoc tao cho toi khi nhap dung ma.
+export interface PendingRegistration {
+  passwordHash: string;
+  data: ProgressData | null;
+}
+
 export interface OtpRecord {
-  otp: string;
+  code: string;
   email: string;
+  sentAt: string;
+  attempts: number;
+  payload?: PendingRegistration;
+}
+
+export interface ApiErrorDetails {
+  email?: string;
+  retryAfterSeconds?: number;
 }
 
 export interface ApiResponse {
   ok: boolean;
   error?: string;
+  code?: string;
+  details?: ApiErrorDetails;
+  needOtp?: boolean;
+  purpose?: OtpPurpose;
+  email?: string;
+  resendAfterSeconds?: number;
   message?: string;
   data?: ProgressData | null;
   totalUsers?: number;
@@ -64,6 +89,7 @@ export interface RequestBody {
   password?: string;
   newPassword?: string;
   otp?: string;
+  purpose?: string;
   data?: ProgressData;
   [key: string]: unknown;
 }

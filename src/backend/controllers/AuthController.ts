@@ -34,6 +34,31 @@ export class AuthController {
     return this.auth.login(studentId, password);
   }
 
+  async confirmRegister(query: URLSearchParams, body: RequestBody): Promise<ApiResult> {
+    const studentId = RequestFields.readStudentId(query, body);
+    const otp = RequestFields.readTrimmed(body.otp);
+    CredentialRules.assertStudentId(studentId);
+    return this.auth.confirmRegister(studentId, otp);
+  }
+
+  async verifyEmail(query: URLSearchParams, body: RequestBody): Promise<ApiResult> {
+    const studentId = RequestFields.readStudentId(query, body);
+    const password = RequestFields.readText(body.password);
+    const otp = RequestFields.readTrimmed(body.otp);
+    CredentialRules.assertStudentId(studentId);
+    CredentialRules.assertPassword(password);
+    return this.auth.verifyEmail(studentId, password, otp);
+  }
+
+  async resendOtp(query: URLSearchParams, body: RequestBody): Promise<ApiResult> {
+    const studentId = RequestFields.readStudentId(query, body);
+    const password = RequestFields.readText(body.password);
+    const purpose = RequestFields.readTrimmed(body.purpose);
+    CredentialRules.assertStudentId(studentId);
+    CredentialRules.assertPassword(password);
+    return this.auth.resendOtp(studentId, purpose, password);
+  }
+
   async me(request: Request): Promise<ApiResult> {
     const subject = await this.authenticator.authenticate(request);
     if (!subject) {

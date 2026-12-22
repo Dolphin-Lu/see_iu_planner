@@ -36,14 +36,17 @@ const SESSION_SCHEMA = {
     group: NULLABLE_STRING,
     credits: { type: 'NUMBER', nullable: true },
     classId: NULLABLE_STRING,
-    dayOfWeek: { type: 'INTEGER' },
-    startPeriod: { type: 'INTEGER' },
-    periodCount: { type: 'INTEGER' },
+    dayOfWeek: { type: 'INTEGER', nullable: true },
+    dayText: NULLABLE_STRING,
+    startPeriod: { type: 'INTEGER', nullable: true },
+    periodCount: { type: 'INTEGER', nullable: true },
+    startTime: NULLABLE_STRING,
+    endTime: NULLABLE_STRING,
     room: NULLABLE_STRING,
     startDate: NULLABLE_STRING,
     endDate: NULLABLE_STRING,
   },
-  required: ['courseCode', 'courseName', 'dayOfWeek', 'startPeriod', 'periodCount'],
+  required: ['courseCode', 'courseName', 'dayText'],
 };
 
 export const GEMINI_RESPONSE_SCHEMA = {
@@ -58,6 +61,8 @@ export const GEMINI_RESPONSE_SCHEMA = {
       properties: {
         program: NULLABLE_STRING,
         cohort: NULLABLE_STRING,
+        programsFound: STRING_LIST,
+        matchesHint: { type: 'BOOLEAN', nullable: true },
         semesters: { type: 'ARRAY', items: SEMESTER_SCHEMA },
       },
       required: ['semesters'],
