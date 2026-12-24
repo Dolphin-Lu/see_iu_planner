@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import type { ChangeEvent, DragEvent } from 'react';
+import { Icon } from '~/frontend/components/Icon';
 import { FILE_ACCEPT, PRIVACY_NOTICE, READING_HINT } from '~/frontend/constants';
 
 interface UploadPanelProps {
@@ -66,9 +67,12 @@ export function UploadPanel(props: UploadPanelProps) {
   return (
     <section className="space-y-3">
       <div className={`${DROP_BASE_CLASS} ${dropTone}`} onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={stopDragging}>
+        <span className="mx-auto mb-3 w-12 h-12 rounded-full bg-primary-soft text-primary flex items-center justify-center">
+          <Icon name="upload" className="w-6 h-6" />
+        </span>
         <p className="font-semibold text-text">Kéo thả file vào đây hoặc chọn từ máy</p>
         <p className="text-sm text-text-muted mt-1">{props.hintText}</p>
-        <button type="button" disabled={props.isDisabled} onClick={openPicker} className="mt-4 h-10 px-4 rounded-button bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold transition disabled:opacity-50">
+        <button type="button" disabled={props.isDisabled} onClick={openPicker} className="mt-4 h-10 px-5 rounded-full bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold transition disabled:opacity-50">
           Chọn file
         </button>
         <input ref={inputRef} type="file" accept={FILE_ACCEPT} className="hidden" onChange={handleChange} />

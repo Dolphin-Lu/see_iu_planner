@@ -8,8 +8,8 @@ import { CurriculumGrid } from './components/CurriculumGrid';
 import { EnglishNotice } from './components/EnglishNotice';
 import { RetakeBanner } from './components/RetakeBanner';
 import { SearchFilterBar } from './components/SearchFilterBar';
-import { SettingsBar } from './components/SettingsBar';
-import { StatsCards } from './components/StatsCards';
+import { ProgressHero } from './components/ProgressHero';
+import { YearTabs } from './components/YearTabs';
 import { useDashboard } from './hooks';
 
 interface DashboardViewProps {
@@ -23,17 +23,18 @@ export function DashboardView({ headerProps, detection }: DashboardViewProps) {
 
   return (
     <>
-      <MainLayout isHidden={false} headerProps={headerProps}>
-        <SettingsBar {...dashboard.settingsBarProps} />
+      <MainLayout isHidden={false} headerProps={headerProps} hero={<ProgressHero stats={dashboard.stats} track={dashboard.track} settings={dashboard.settingsBarProps} onOpenSemester={dashboard.openSemester} />}>
         <EnglishNotice english={dashboard.english} />
-        <StatsCards stats={dashboard.stats} />
         <RetakeBanner failedCourses={dashboard.stats.failedCourses} onOpenCourse={dashboard.openCourse} />
         <SearchFilterBar
           search={dashboard.search}
           filter={dashboard.filter}
+          counts={dashboard.counts}
+          yearTabs={<YearTabs tabs={dashboard.yearTabs} active={dashboard.shownYear} onChange={dashboard.chooseYear} />}
           onSearchChange={dashboard.setSearch}
           onFilterChange={dashboard.setFilter}
-          onTickYear1={dashboard.handleTickYear1}
+          tickLabel={dashboard.tickLabel}
+          onTickYears={dashboard.handleTickYears}
           onResetProgress={dashboard.handleResetProgress}
         />
         <CurriculumGrid
@@ -43,6 +44,7 @@ export function DashboardView({ headerProps, detection }: DashboardViewProps) {
           selections={curriculum.selections}
           filter={dashboard.filter}
           search={dashboard.search}
+          activeYear={dashboard.shownYear}
           onSetStatus={dashboard.handleSetStatus}
           onElectiveChange={dashboard.handleElectiveChange}
           onOpenDetail={dashboard.openCourse}

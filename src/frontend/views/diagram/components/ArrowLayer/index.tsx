@@ -1,4 +1,5 @@
 import type { ArrowItem } from '~/frontend/types/diagram';
+import { PREVIOUS_DASH } from '~/frontend/views/diagram/constants';
 import { getArrowMarkerId, getArrowStrokeClass, getBadgeClass, getBadgeRectClass, getBadgeTextClass } from '~/frontend/views/diagram/helpers';
 
 interface ArrowLayerProps {
@@ -9,12 +10,13 @@ const BADGE_WIDTH = 22;
 const BADGE_HEIGHT = 14;
 const BADGE_TEXT_OFFSET = 3.5;
 
-function renderPrerequisite(item: ArrowItem) {
+// Nét liền: phải đậu trước. Nét đứt: phải học trước, không cần đậu.
+function renderDirected(item: ArrowItem) {
   const strokeClass = getArrowStrokeClass(item);
   const markerEnd = getArrowMarkerId(item);
   const isHighlight = item.emphasis === 'highlight';
   const strokeWidth = isHighlight ? 2 : 1.5;
-  const dashArray = isHighlight ? '6 4' : undefined;
+  const dashArray = item.kind === 'previous' ? PREVIOUS_DASH : undefined;
   return <path key={item.key} d={item.path} fill="none" strokeWidth={strokeWidth} strokeDasharray={dashArray} markerEnd={markerEnd} className={strokeClass} />;
 }
 
@@ -50,10 +52,10 @@ export function ArrowLayer({ arrows }: ArrowLayerProps) {
         </marker>
       </defs>
       {arrows.map((item) => {
-        if (item.kind === 'prerequisite') {
-          return renderPrerequisite(item);
+        if (item.kind === 'corequisite') {
+          return renderCorequisite(item);
         }
-        return renderCorequisite(item);
+        return renderDirected(item);
       })}
     </svg>
   );
