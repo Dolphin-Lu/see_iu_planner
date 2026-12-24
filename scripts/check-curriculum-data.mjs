@@ -48,6 +48,8 @@ function checkStructure(faculty) {
     courses.forEach((course) => {
       course.prerequisites.forEach((code) => checkRelation(label, course, code, positions, true));
       course.corequisites.forEach((code) => checkRelation(label, course, code, positions, false));
+      const previousCourses = course.previousCourses ?? [];
+      previousCourses.forEach((code) => checkRelation(label, course, code, positions, true));
     });
     if (!program.conditions || program.conditions.length === 0) {
       problems.push(`${label}: chưa có mục điều kiện`);
@@ -101,6 +103,25 @@ function readHandbookRelations(lines) {
   return relations;
 }
 
+// Môn tự chọn: quan hệ ghi trong JSON phải đúng bằng phần chữ, chỗ lệch phải có ghi chú.
+function checkElectives(faculty, relations) {
+  faculty.programs.forEach((program) => {
+    const electives = program.electives ?? [];
+    electives.forEach((elective) => {
+      const expected = relations.get(elective.code) ?? new Set();
+      const actual = new Set([...elective.prerequisites, ...elective.corequisites]);
+      const missing = [...expected].filter((code) => code !== elective.code && !actual.has(code));
+      const extra = [...actual].filter((code) => !expected.has(code));
+      if (missing.length > 0 && !elective.note) {
+        problems.push(`${program.id}: tự chọn ${elective.code} THIẾU ${missing.join(', ')}`);
+      }
+      if (extra.length > 0) {
+        notices.add(`Nhắc: tự chọn ${elective.code} có ${extra.join(', ')} nhưng phần chữ không ghi mã`);
+      }
+    });
+  });
+}
+
 function checkAgainstHandbook(faculty, relations) {
   faculty.programs.forEach((program) => {
     const courses = program.curriculum.semesters.flatMap((semester) => semester.courses);
@@ -124,7 +145,9 @@ FACULTIES.map(loadFaculty).forEach(checkStructure);
 if (facultyId && pdfPath) {
   const lines = await readLines(pdfPath);
   const relations = readHandbookRelations(lines);
-  checkAgainstHandbook(loadFaculty(facultyId), relations);
+  const faculty = loadFaculty(facultyId);
+  checkAgainstHandbook(faculty, relations);
+  checkElectives(faculty, relations);
 }
 notices.forEach((notice) => console.log(notice));
 problems.forEach((problem) => console.log(problem));

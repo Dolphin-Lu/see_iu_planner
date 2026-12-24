@@ -2,5 +2,8 @@ import type { CourseRelations } from '~/frontend/types/diagram';
 
 export function hasCourseLinks(relations: CourseRelations): boolean {
   const list = Object.values(relations);
-  return list.some((relation) => relation.prerequisites.length > 0 || relation.corequisites.length > 0);
+  return list.some((relation) => {
+    const linked = [...relation.prerequisites, ...relation.previousCourses, ...relation.corequisites];
+    return linked.length > 0;
+  });
 }

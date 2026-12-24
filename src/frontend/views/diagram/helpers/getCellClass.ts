@@ -2,12 +2,13 @@ import type { CourseCategory } from '~/shared/types/extraction';
 import type { CellRole, CellStatus } from '~/frontend/types/diagram';
 import { CATEGORY_CELL_CLASS, STATUS_CELL_CLASS } from '~/frontend/views/diagram/constants';
 
-const BASE_CLASS = 'diagram-cell relative z-10 w-full text-left rounded-cell border-2 px-2 py-1.5 text-text';
+const BASE_CLASS = 'diagram-cell relative z-10 w-full flex items-center gap-2 text-left rounded-full border-2 p-1.5 pr-4 text-text';
 
 const ROLE_CLASS: Record<CellRole, string> = {
   idle: '',
   active: 'border-dashed border-danger!',
   prerequisite: 'border-dashed border-info!',
+  previous: 'border-dotted border-info!',
   corequisite: 'border-dashed border-corequisite!',
   unlock: 'opacity-(--diagram-unlock-opacity)',
   dimmed: 'opacity-(--diagram-dim-opacity)',

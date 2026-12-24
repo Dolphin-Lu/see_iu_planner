@@ -3,19 +3,17 @@ import type { CourseStatusFilter } from '~/frontend/types/course';
 export interface FilterOption {
   value: CourseStatusFilter;
   label: string;
-  idleClass: string;
+  // Chấm cùng màu với vòng tròn đầu mỗi môn, để nhìn là hiểu màu nào nghĩa gì.
+  dotClass: string;
 }
 
 export const FILTER_OPTIONS: FilterOption[] = [
-  { value: 'all', label: 'Tất cả', idleClass: 'bg-surface-muted text-text-muted hover:bg-border' },
-  { value: 'passed', label: 'Đã đậu', idleClass: 'bg-surface-muted text-text-muted hover:bg-success-soft hover:text-success' },
-  { value: 'failed', label: 'Bị rớt', idleClass: 'bg-surface-muted text-text-muted hover:bg-danger-soft hover:text-danger' },
-  { value: 'eligible', label: 'Đủ ĐK học', idleClass: 'bg-surface-muted text-text-muted hover:bg-info-soft hover:text-info' },
-  { value: 'locked', label: 'Chưa đủ ĐK', idleClass: 'bg-surface-muted text-text-muted hover:bg-border' },
+  { value: 'all', label: 'Tất cả', dotClass: '' },
+  { value: 'eligible', label: 'Đủ ĐK học', dotClass: 'bg-info' },
+  { value: 'locked', label: 'Chưa đủ ĐK', dotClass: 'bg-border-strong' },
+  { value: 'passed', label: 'Đã đậu', dotClass: 'bg-success' },
+  { value: 'failed', label: 'Bị rớt', dotClass: 'bg-danger' },
 ];
-
-// Bản cũ: sau lần bấm lọc đầu tiên, mọi nút chưa chọn mất màu hover riêng.
-export const GENERIC_IDLE_CLASS = 'bg-surface-muted text-text-muted hover:bg-border';
 
 export const COURSE_MODAL_PANEL_CLASS = 'bg-surface rounded-card max-w-lg w-full shadow-modal border border-border overflow-hidden';
 

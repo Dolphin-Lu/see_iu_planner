@@ -8,7 +8,7 @@ interface Step {
 
 const STEPS: Step[] = [
   { number: '1', title: 'Nhập MSSV', description: 'Planner tự nhận ngành CEA hay ET từ mã số sinh viên.' },
-  { number: '2', title: 'Đánh dấu môn đã học', description: 'Chọn Đậu hoặc Rớt cho từng môn, hoặc tick nhanh cả Năm 1.' },
+  { number: '2', title: 'Đánh dấu môn đã học', description: 'Chọn Đậu hoặc Rớt cho từng môn, hoặc tick nhanh cả năm.' },
   { number: '3', title: 'Xem môn đủ điều kiện', description: 'Bộ lọc “Đủ ĐK học” cho biết kỳ này đăng ký được gì.' },
 ];
 

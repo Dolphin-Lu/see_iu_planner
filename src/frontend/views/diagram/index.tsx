@@ -38,13 +38,21 @@ export function DiagramView() {
   const isScanning = page.picker.phase === 'opening' || page.picker.phase === 'scanning' || page.picker.phase === 'building';
   const isBusy = page.upload.isReading || isScanning;
 
+  // Đang chọn trang hoặc chọn ngành từ file thì cần cả bề ngang, còn lại chia hai cột.
+  const needsFullWidth = isPicking || isChoosing;
+  const libraryClass = needsFullWidth ? 'lg:col-span-3' : 'lg:col-span-2';
+  const uploadClass = needsFullWidth ? 'lg:col-span-3 space-y-4 min-w-0' : 'space-y-4 min-w-0';
+
   return (
     <>
       <PageHeader title="Vẽ sơ đồ" />
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 min-w-0">
         {isStart && (
-          <>
-            <LibraryPanel library={page.library} isDisabled={isBusy} />
+          <div className="grid gap-x-12 gap-y-10 lg:grid-cols-3 items-start">
+            <div className={libraryClass}>
+              <LibraryPanel library={page.library} isDisabled={isBusy} />
+            </div>
+            <div className={uploadClass}>
             <h2 className="text-base font-bold text-text">{CUSTOM_UPLOAD_TITLE}</h2>
             {page.isWrongKind && <WrongKindNotice message={WRONG_KIND_TEXT} linkHref={ROUTE_TIMETABLE} linkLabel={WRONG_KIND_LINK_LABEL} />}
             <QuotaNotice {...page.quota} />
@@ -77,7 +85,8 @@ export function DiagramView() {
               onCancel={page.upload.cancel}
             />}
             <SavedList saved={page.saved} replaceNote={SAVED_REPLACE_NOTE_FILE} onOpen={page.openSaved} />
-          </>
+            </div>
+          </div>
         )}
         {isLibrary && libraryProgram && <LibraryView program={libraryProgram} source={page.library.faculty.source} statuses={page.statuses} onBack={page.library.close} />}
         {isReview && reviewData && <ReviewPanel data={reviewData} review={page.review} onConfirm={page.confirmReview} onReupload={page.backToStart} />}

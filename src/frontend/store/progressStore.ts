@@ -20,6 +20,7 @@ interface ProgressActions {
   setEnglish: (english: string) => void;
   setCourseStatus: (code: string, status: string) => void;
   setElective: (slotCode: string, selectedCode: string) => void;
+  setMajorElective: (major: string, slotCode: string, selectedCode: string) => void;
   markPassed: (codes: string[]) => void;
   resetCurrentMajor: () => void;
   signIn: (studentId: string, cloudData: ProgressData | null | undefined, fallbackMajor: string) => void;
@@ -73,8 +74,13 @@ export const useProgressStore = create<ProgressStore>((set, get) => ({
   },
 
   setElective: (slotCode, selectedCode) => {
+    const major = get().major;
+    get().setMajorElective(major, slotCode, selectedCode);
+  },
+
+  // Trang sơ đồ có thể đang xem ngành khác với ngành ở dashboard nên phải nói rõ ngành.
+  setMajorElective: (major, slotCode, selectedCode) => {
     const state = get();
-    const major = state.major;
     const currentMap = state.electives[major] || {};
     const nextMap = { ...currentMap };
     if (!selectedCode) {

@@ -1,6 +1,6 @@
 import type { CellRole, CourseRelations } from '~/frontend/types/diagram';
 
-export function getCellRole(relations: CourseRelations, activeCode: string | null, code: string): CellRole {
+function findRole(relations: CourseRelations, activeCode: string | null, code: string): CellRole {
   if (!activeCode) {
     return 'idle';
   }
@@ -14,6 +14,9 @@ export function getCellRole(relations: CourseRelations, activeCode: string | nul
   if (active.prerequisites.includes(code)) {
     return 'prerequisite';
   }
+  if (active.previousCourses.includes(code)) {
+    return 'previous';
+  }
   if (active.corequisites.includes(code)) {
     return 'corequisite';
   }
@@ -21,4 +24,13 @@ export function getCellRole(relations: CourseRelations, activeCode: string | nul
     return 'unlock';
   }
   return 'dimmed';
+}
+
+// Khi đang tìm một môn (focusCode) mà chưa rê chuột: tô môn đó và môn liên quan, các môn còn lại giữ rõ chứ không làm mờ.
+export function getCellRole(relations: CourseRelations, activeCode: string | null, focusCode: string | null, code: string): CellRole {
+  if (activeCode || !focusCode) {
+    return findRole(relations, activeCode, code);
+  }
+  const role = findRole(relations, focusCode, code);
+  return role === 'dimmed' ? 'idle' : role;
 }

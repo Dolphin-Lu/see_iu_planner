@@ -11,16 +11,17 @@ export type CellRects = Record<string, CellRect>;
 export interface CourseRelation {
   prerequisites: string[];
   corequisites: string[];
+  previousCourses: string[];
   unlocks: string[];
 }
 
 export type CourseRelations = Record<string, CourseRelation>;
 
-export type CellRole = 'idle' | 'active' | 'prerequisite' | 'corequisite' | 'unlock' | 'dimmed';
+export type CellRole = 'idle' | 'active' | 'prerequisite' | 'corequisite' | 'previous' | 'unlock' | 'dimmed';
 
 export type CellStatus = 'none' | 'passed' | 'failed';
 
-export type ArrowKind = 'prerequisite' | 'corequisite';
+export type ArrowKind = 'prerequisite' | 'corequisite' | 'previous';
 
 export type ArrowEmphasis = 'normal' | 'highlight' | 'faint' | 'hidden';
 
@@ -141,10 +142,49 @@ export interface LibraryFaculty {
   programs: LibraryProgramInfo[];
 }
 
+export interface ElectiveCourse {
+  code: string;
+  name: string;
+  credits: number;
+  prerequisites: string[];
+  corequisites: string[];
+  note: string | null;
+}
+
+// Ô môn tự chọn trong lộ trình; slotCode trùng mã ô ở dashboard để hai trang dùng chung lựa chọn.
+export interface ElectiveSlot {
+  slotCode: string;
+  name: string;
+  semesterTitle: string;
+  selectedCode: string;
+  options: ElectiveCourse[];
+}
+
+// picked: đang nằm trên sơ đồ, bấm để gỡ. inRoute/unavailable: chỉ để xem, không bấm được.
+export type ElectiveCardState = 'free' | 'picked' | 'inRoute' | 'unavailable';
+
+export interface ElectiveCardItem {
+  elective: ElectiveCourse;
+  state: ElectiveCardState;
+  // Học kỳ của ô mà môn đang nằm, rỗng khi chưa chọn.
+  semesterTitle: string;
+}
+
+export interface ElectiveGroup {
+  title: string;
+  rule: string;
+  slots: ElectiveSlot[];
+  pickedCount: number;
+  cards: ElectiveCardItem[];
+}
+
 export interface LibraryProgram extends LibraryProgramInfo {
   totalCredits: number;
   // Điều kiện handbook ghi bằng chữ (tín chỉ tối thiểu, chứng chỉ), không vẽ được thành đường nối.
   conditions: string[];
+  // Môn tự chọn handbook liệt kê; lộ trình chỉ có ô trống nên không vẽ được thành đường nối.
+  electives?: ElectiveCourse[];
+  electiveRule?: string;
   curriculum: CurriculumData;
 }
 

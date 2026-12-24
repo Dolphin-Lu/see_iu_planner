@@ -1,4 +1,5 @@
 import type { CurriculumSemester } from '~/shared/types/extraction';
+import { ELECTIVE_COLUMN_LABEL } from '~/frontend/views/diagram/constants';
 
 export interface SemesterHeading {
   title: string;
@@ -23,6 +24,9 @@ function readYear(label: string): number | null {
 
 function buildTitle(semester: CurriculumSemester): string {
   const label = semester.label;
+  if (label === ELECTIVE_COLUMN_LABEL) {
+    return label;
+  }
   if (/final year/i.test(label)) {
     return 'Năm cuối';
   }

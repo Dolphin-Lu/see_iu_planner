@@ -7,12 +7,12 @@ function addUnique(list: string[], code: string): void {
   }
 }
 
-// Quan he giua cac mon CO TRONG so do: tien quyet, song hanh (hai chieu), mon duoc mo khoa.
+// Quan he giua cac mon CO TRONG so do: tien quyet, hoc truoc, song hanh (hai chieu), mon duoc mo khoa.
 export function buildCourseRelations(curriculum: CurriculumData): CourseRelations {
   const relations: CourseRelations = {};
   const courses = curriculum.semesters.flatMap((semester) => semester.courses);
   courses.forEach((course) => {
-    relations[course.code] = { prerequisites: [], corequisites: [], unlocks: [] };
+    relations[course.code] = { prerequisites: [], corequisites: [], previousCourses: [], unlocks: [] };
   });
   courses.forEach((course) => {
     const mine = relations[course.code];
@@ -22,6 +22,15 @@ export function buildCourseRelations(curriculum: CurriculumData): CourseRelation
         return;
       }
       addUnique(mine.prerequisites, otherCode);
+      addUnique(other.unlocks, course.code);
+    });
+    const previousCourses = course.previousCourses ?? [];
+    previousCourses.forEach((otherCode) => {
+      const other = relations[otherCode];
+      if (!other || otherCode === course.code) {
+        return;
+      }
+      addUnique(mine.previousCourses, otherCode);
       addUnique(other.unlocks, course.code);
     });
     course.corequisites.forEach((otherCode) => {

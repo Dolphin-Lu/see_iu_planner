@@ -236,12 +236,13 @@ body {
 }
 
 .course-card {
-  transition: all var(--duration-base) var(--ease-soft);
+  transition: background-color var(--duration-fast) var(--ease-soft);
 }
 
-.course-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-pop);
+@media (hover: hover) {
+  .course-card:hover {
+    background-color: var(--color-bg);
+  }
 }
 
 /* Hover dùng chung cho thẻ: nhích lên, viền cam nhạt, bóng mềm. Không đổi kích thước nên không làm xô bố cục. */

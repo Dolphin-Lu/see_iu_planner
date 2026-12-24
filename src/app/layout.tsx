@@ -22,7 +22,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi" className={`${inter.variable} ${playfair.variable}`}>
+    // Tiện ích trình duyệt hay chèn class vào <html> trước khi React chạy; bỏ qua cảnh báo lệch ở riêng thẻ này.
+    <html lang="vi" suppressHydrationWarning className={`${inter.variable} ${playfair.variable}`}>
       <body className="font-sans bg-bg text-text min-h-screen flex flex-col">
         <AppShell>{children}</AppShell>
       </body>

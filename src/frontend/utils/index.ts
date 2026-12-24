@@ -53,3 +53,4 @@ export { formatDayMonthVi } from './formatDayMonthVi';
 export { describeQuota } from './describeQuota';
 export type { QuotaDescription } from './describeQuota';
 export { describeResendLabel } from './describeResendLabel';
+export { pickCourseIcon } from './pickCourseIcon';
