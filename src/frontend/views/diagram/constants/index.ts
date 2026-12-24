@@ -2,15 +2,22 @@ import type { CourseCategory } from '~/shared/types/extraction';
 import type { CellStatus } from '~/frontend/types/diagram';
 
 export const SAME_COLUMN_RATIO = 0.5;
-export const LANE_STEP = 4;
-export const GUTTER_LANE_STEP = 8;
+export const LANE_STEP = 8;
+export const GUTTER_LANE_STEP = 12;
+export const GUTTER_MAX_LANE_STEPS = 4;
+// Hai đường song song gần hơn mức này thì coi như dính nhau, bộ tìm đường sẽ né sang làn khác.
+export const MIN_LINE_GAP = 7;
 // Nhiều đường vào cùng một ô thì mỗi đường vào ở một độ cao, cách nhau chừng này.
-export const ENTRY_STEP = 10;
+export const ENTRY_STEP = 18;
+// Chừa mép trên và dưới của ô khi chia điểm vào.
+export const ENTRY_EDGE_MARGIN = 10;
+// Các mức nhích điểm vào khi đường bị sát đường khác.
+export const ENTRY_SHIFTS = [9, -9, 16, -16];
 export const MAX_LANE_STEPS = 3;
 export const GUTTER_MARGIN = 4;
 export const ROW_LANE_MARGIN = 2;
-export const DEFAULT_GUTTER_WIDTH = 64;
-export const DEFAULT_ROW_GAP = 12;
+export const DEFAULT_GUTTER_WIDTH = 112;
+export const DEFAULT_ROW_GAP = 24;
 export const CELL_HIT_PADDING = 1;
 export const CORNER_RADIUS = 6;
 export const BEND_COST = 24;
@@ -26,6 +33,18 @@ export const CATEGORY_CELL_CLASS: Record<CourseCategory, string> = {
   non_accumulated: 'bg-cat-non_accumulated border-cat-non_accumulated-border',
   elective: 'bg-cat-elective border-cat-elective-border',
   other: 'bg-cat-other border-cat-other-border',
+};
+
+// Vòng tròn biểu tượng: đậm hơn nền ô một bậc.
+export const CATEGORY_ICON_CLASS: Record<CourseCategory, string> = {
+  general: 'bg-cat-general-border',
+  major: 'bg-cat-major-border',
+  skill: 'bg-cat-skill-border',
+  lab_project: 'bg-cat-lab_project-border',
+  language: 'bg-cat-language-border',
+  non_accumulated: 'bg-cat-non_accumulated-border',
+  elective: 'bg-cat-elective-border',
+  other: 'bg-cat-other-border',
 };
 
 export const CATEGORY_DOT_CLASS: Record<CourseCategory, string> = {
@@ -52,9 +71,25 @@ export const STATUS_MARKS: Record<CellStatus, { symbol: string; label: string; c
   failed: { symbol: '✗', label: 'Đã rớt', className: 'text-danger' },
 };
 
+export const LEGEND_TITLE = 'Cách đọc sơ đồ';
+export const ELECTIVE_COLUMN_LABEL = 'Môn tự chọn';
+export const ELECTIVE_COLUMN_ORDER = 99;
+export const SEARCH_LABEL = 'Tìm môn';
+export const SEARCH_PLACEHOLDER = 'Gõ mã hoặc tên môn, vd: EE088, Signals';
+export const SEARCH_EMPTY_TEXT = 'Không có môn nào khớp trong sơ đồ này.';
+export const SEARCH_CLEAR_LABEL = 'Xem lại cả sơ đồ';
+export const SEARCH_MAX_RESULTS = 8;
+export const UNLOCK_LABEL = 'Học xong mở được';
+export const NONE_TEXT = 'Không có';
+export const FOCUS_NEEDS_TITLE = 'Học trước';
+export const FOCUS_NO_NEEDS_TEXT = 'Không cần môn nào';
+export const FOCUS_NO_UNLOCKS_TEXT = 'Không mở thêm môn nào';
+export const FOCUS_TOGETHER_TITLE = 'Học cùng lúc';
 export const SHOW_ALL_LINKS_LABEL = 'Hiện tất cả đường nối';
 export const PREREQUISITE_PREFIX = 'Cần';
+export const PREVIOUS_PREFIX = 'Học trước';
 export const COREQUISITE_PREFIX = 'Song hành';
+export const PREVIOUS_DASH = '6 4';
 
 export const UPLOAD_HINT = 'PDF, PNG, JPEG, WebP, tối đa 4 MB. Tải sơ đồ chương trình đào tạo.';
 export const UPLOAD_UNKNOWN_TEXT = 'Không nhận ra loại file. Hãy thử sơ đồ chương trình đào tạo rõ nét hơn.';

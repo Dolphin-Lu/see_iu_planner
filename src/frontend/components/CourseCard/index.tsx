@@ -1,8 +1,9 @@
 'use client';
 
+import { Icon } from '~/frontend/components/Icon';
 import { STATUS_BUTTONS } from '~/frontend/constants';
 import type { Course, CourseStatusInfo, ResolvedCourse } from '~/frontend/types/course';
-import { getUserStatus } from '~/frontend/utils';
+import { getUserStatus, pickCourseIcon } from '~/frontend/utils';
 import { ElectiveSelect } from './components/ElectiveSelect';
 import { PREREQ_CHIP_CLASSES, STATUS_STYLES } from './constants';
 import { getToggleClass } from './helpers';
@@ -39,14 +40,15 @@ export function CourseCard({
   const isLocked = info.status === 'locked';
   const hasFailedPrereq = info.failedPrereqs.length > 0;
   const showFailedNote = hasFailedPrereq && info.status === 'eligible';
-  const cardClassName = `course-card rounded-cell border p-3.5 flex flex-col justify-between ${style.borderClass}`;
-  const badgeClassName = `text-label font-semibold px-2 py-0.5 rounded-full ${style.badgeClass}`;
+  const iconName = course.isSlot ? 'plus' : pickCourseIcon(course.code, course.name);
+  const prereqLabel = isLocked ? 'Cần học trước' : 'Tiên quyết';
+  const nameClass = isLocked ? 'text-text-muted' : 'text-text';
 
   const renderPrereq = (code: string) => {
     const prereqStatus = getUserStatus(statuses, code);
     const chipClass = PREREQ_CHIP_CLASSES[prereqStatus] || PREREQ_CHIP_CLASSES.none;
     const label = prereqStatus === 'failed' ? `${code} (Đã học - Rớt)` : code;
-    const chipClassName = `inline-block px-1.5 py-0.5 rounded ${chipClass} font-medium mr-1 mt-0.5`;
+    const chipClassName = `inline-block px-2 py-0.5 rounded-full ${chipClass} font-medium`;
     return (
       <span key={code} className={chipClassName}>
         {label}
@@ -56,7 +58,7 @@ export function CourseCard({
 
   const renderCoreq = (code: string) => {
     return (
-      <span key={code} className="inline-block px-1.5 py-0.5 rounded bg-warning-soft text-warning font-medium mr-1 mt-0.5">
+      <span key={code} className="inline-block px-2 py-0.5 rounded-full bg-warning-soft text-warning font-medium">
         {code}
       </span>
     );
@@ -64,34 +66,45 @@ export function CourseCard({
 
   const renderStatusButton = (button: { target: string; label: string }) => {
     const toggleClass = getToggleClass(info.userStatus, button.target);
-    const className = `status-btn px-2 py-1 rounded-button text-label font-semibold transition ${toggleClass}`;
+    const className = `status-btn h-8 px-3 rounded-full text-xs font-semibold transition ${toggleClass}`;
     const handleClick = () => onSetStatus(course.code, button.target);
     return (
-      <button key={button.target} data-code={course.code} data-status={button.target} className={className} onClick={handleClick}>
+      <button key={button.target} type="button" aria-pressed={info.userStatus === button.target} data-code={course.code} data-status={button.target} className={className} onClick={handleClick}>
         {button.label}
       </button>
     );
   };
 
   return (
-    <div className={cardClassName}>
-      <div>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-primary">{course.code}</span>
-              <span className="text-label text-text-muted font-medium">{creditText}</span>
-              {course.isSlot ? (
-                <span className="text-micro font-semibold px-1.5 py-0.5 rounded bg-primary-soft text-primary">{course.slotCode}</span>
-              ) : null}
-            </div>
-            <h3 className="text-sm font-semibold text-text leading-snug mt-0.5">{course.name}</h3>
-          </div>
-          <div className="shrink-0">
-            <span className={badgeClassName}>{style.badgeText}</span>
-          </div>
+    <div className="course-card flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-3 px-4 py-3">
+      <span title={style.badgeText} className={`shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${style.badgeClass}`}>
+        <Icon name={style.iconName ?? iconName} className="w-5 h-5" />
+        <span className="sr-only">{style.badgeText}</span>
+      </span>
+
+      <div className="flex-1 min-w-0">
+        <h3 className="text-sm font-semibold leading-5">
+          <button type="button" data-code={course.code} className={`detail-btn text-left hover:underline ${nameClass}`} onClick={() => onOpenDetail(course.code)}>
+            {course.name}
+          </button>
+        </h3>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-muted">
+          <span>
+            {course.code}, {creditText}
+          </span>
+          {hasPrereq && (
+            <span className="inline-flex flex-wrap items-center gap-1">
+              {prereqLabel} {prereqs.map(renderPrereq)}
+            </span>
+          )}
+          {hasCoreq && (
+            <span className="inline-flex flex-wrap items-center gap-1">
+              Song hành {coreqs.map(renderCoreq)}
+            </span>
+          )}
         </div>
-        {course.isSlot ? (
+        {showFailedNote && <p className="mt-1 text-xs text-warning">Đã học nhưng rớt {info.failedPrereqs.join(', ')}, vẫn được đăng ký môn này.</p>}
+        {course.isSlot && (
           <ElectiveSelect
             slotCode={course.slotCode || ''}
             isGeneral={isGeneralSlot}
@@ -99,40 +112,13 @@ export function CourseCard({
             selectedCode={selectedElective}
             onChange={onElectiveChange}
           />
-        ) : null}
-        {hasPrereq ? (
-          <div className="text-label text-text-muted mt-2">
-            <span className="font-semibold text-text">Tiên quyết:</span> {prereqs.map(renderPrereq)}
-          </div>
-        ) : null}
-        {hasCoreq ? (
-          <div className="text-label text-text-muted mt-1">
-            <span className="font-semibold text-text">Song hành:</span> {coreqs.map(renderCoreq)}
-          </div>
-        ) : null}
-        {isLocked ? (
-          <div className="text-label text-text-muted mt-1.5">
-            <span className="font-semibold">Chưa học tiên quyết:</span> {info.missing.join(', ')}
-          </div>
-        ) : null}
-        {showFailedNote ? (
-          <div className="text-label text-warning mt-1.5">
-            <span className="font-semibold">Lưu ý:</span> Đã học nhưng rớt {info.failedPrereqs.join(', ')} (vẫn được đăng ký môn này)
-          </div>
-        ) : null}
+        )}
       </div>
 
-      <div className="mt-3 pt-2.5 border-t border-border flex items-center justify-between gap-2">
-        <div className="inline-flex items-center bg-surface-muted p-0.5 rounded-button border border-border">
+      <div className="w-full sm:w-auto pl-14 sm:pl-0 shrink-0">
+        <div role="group" aria-label={`Trạng thái ${course.name}`} className="inline-flex items-center gap-0.5 rounded-full bg-surface-muted p-1">
           {STATUS_BUTTONS.map(renderStatusButton)}
         </div>
-        <button
-          data-code={course.code}
-          className="detail-btn text-xs font-semibold text-primary hover:text-accent-text hover:underline shrink-0"
-          onClick={() => onOpenDetail(course.code)}
-        >
-          Chi tiết →
-        </button>
       </div>
     </div>
   );

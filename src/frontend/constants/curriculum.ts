@@ -1,6 +1,5 @@
 export const GENERAL_SLOT_CODE = 'XX---IU';
 export const REQUIRED_CREDITS = 152;
-export const YEAR_ONE_SEMESTER_COUNT = 2;
 export const DEFAULT_MAJOR = 'CEA';
 export const DEFAULT_COHORT = 'K24';
 export const DEFAULT_ENGLISH = 'AE1';

@@ -20,14 +20,14 @@ export function ElectiveSelect({ slotCode, isGeneral, pool, selectedCode, onChan
   };
 
   return (
-    <div className="mt-2.5">
+    <div className="mt-2 max-w-md">
       <select
         data-slot={slotCode}
         value={selectedCode}
         onChange={handleChange}
-        className="elective-select w-full text-xs rounded-button border border-primary-soft bg-primary-soft text-primary font-medium px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
+        className="elective-select w-full h-10 text-sm rounded-full border border-border-strong bg-surface text-text px-4 focus:outline-none focus:ring-2 focus:ring-accent cursor-pointer"
       >
-        <option value="">-- Chọn môn {placeholderKind} --</option>
+        <option value="">Chọn môn {placeholderKind}</option>
         {pool.map((item) => (
           <option key={item.code} value={item.code}>
             {item.code} – {item.name} ({item.credits} TC)

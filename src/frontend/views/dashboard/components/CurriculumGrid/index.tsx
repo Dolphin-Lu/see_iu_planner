@@ -1,9 +1,10 @@
 'use client';
 
 import { CourseCard } from '~/frontend/components/CourseCard';
-import { Reveal } from '~/frontend/components/Reveal';
 import type { CourseStatusFilter, ResolvedCourse, Semester } from '~/frontend/types/course';
 import { getCourseStatus, getSlotPool, getSlotSelection, isGeneralSlot, matchesCourseFilter, resolveSemester, sumCredits } from '~/frontend/utils';
+import type { YearChoice } from '~/frontend/views/dashboard/hooks/useYearTabs';
+import { getSemesterAnchor, readSemesterYear, sumPassedCredits } from '~/frontend/views/dashboard/helpers';
 import { SemesterColumn } from '~/frontend/views/dashboard/components/SemesterColumn';
 
 interface CurriculumGridProps {
@@ -13,6 +14,7 @@ interface CurriculumGridProps {
   selections: Record<string, string>;
   filter: CourseStatusFilter;
   search: string;
+  activeYear: YearChoice;
   onSetStatus: (code: string, status: string) => void;
   onElectiveChange: (slotCode: string, selectedCode: string) => void;
   onOpenDetail: (code: string) => void;
@@ -25,6 +27,7 @@ export function CurriculumGrid({
   selections,
   filter,
   search,
+  activeYear,
   onSetStatus,
   onElectiveChange,
   onOpenDetail,
@@ -35,7 +38,7 @@ export function CurriculumGrid({
     const cardKey = course.isSlot ? slotCode : course.code;
     const electivePool = course.isSlot ? getSlotPool(major, slotCode) : [];
     return (
-      <Reveal key={cardKey} className="grid">
+      <li key={cardKey}>
         <CourseCard
           course={course}
           info={info}
@@ -47,11 +50,13 @@ export function CurriculumGrid({
           onElectiveChange={onElectiveChange}
           onOpenDetail={onOpenDetail}
         />
-      </Reveal>
+      </li>
     );
   };
 
-  const renderSemester = (semester: Semester) => {
+  const renderSemester = (semester: Semester, index: number) => {
+    const isOtherYear = activeYear !== 'all' && readSemesterYear(semester.semester) !== activeYear;
+    if (isOtherYear) return null;
     const resolvedCourses = resolveSemester(semester, major, selections);
     const semesterCredits = sumCredits(resolvedCourses);
     const visibleCourses = resolvedCourses.filter((course) => {
@@ -60,7 +65,7 @@ export function CurriculumGrid({
     });
     if (visibleCourses.length === 0) return null;
     return (
-      <SemesterColumn key={semester.semester} title={semester.semester} credits={semesterCredits}>
+      <SemesterColumn key={semester.semester} anchor={getSemesterAnchor(index)} title={semester.semester} credits={semesterCredits} passedCredits={sumPassedCredits(resolvedCourses, statuses)}>
         {visibleCourses.map(renderCard)}
       </SemesterColumn>
     );
@@ -70,11 +75,11 @@ export function CurriculumGrid({
   const hasAnySemester = renderedSemesters.some((item) => item !== null);
 
   return (
-    <section id="curriculumContainer" className="space-y-6">
+    <section id="curriculumContainer" className="grid gap-x-6 gap-y-8 lg:grid-cols-2 items-start">
       {hasAnySemester ? (
         renderedSemesters
       ) : (
-        <div className="bg-surface rounded-card border border-border p-12 text-center">
+        <div className="bg-surface rounded-card border border-border p-12 text-center lg:col-span-2">
           <p className="text-text-muted font-medium">Không tìm thấy môn học phù hợp với bộ lọc hiện tại.</p>
         </div>
       )}

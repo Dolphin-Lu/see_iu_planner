@@ -21,6 +21,8 @@ export interface CurriculumCourse {
   credits: number;
   prerequisites: string[];
   corequisites: string[];
+  // Môn phải học trước nhưng không cần đậu (handbook CNTT gọi là "Previous").
+  previousCourses?: string[];
   category: CourseCategory;
   electiveGroup: string | null;
   note: string | null;

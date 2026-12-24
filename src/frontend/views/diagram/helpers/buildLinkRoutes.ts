@@ -2,8 +2,8 @@ import type { ArrowKind, CellRects, CourseRelations, LinkRoute, RoutingLayout, S
 import { FAR_COLUMN_SPAN } from '~/frontend/views/diagram/constants';
 import { buildEntryOffsets } from './buildEntryOffsets';
 import { buildRoutingLayout } from './buildRoutingLayout';
-import { computeLinkGeometry } from './computeLinkGeometry';
 import { findColumnIndex } from './findColumnIndex';
+import { routeWithClearEntry } from './routeWithClearEntry';
 
 interface LinkSpec {
   key: string;
@@ -12,6 +12,12 @@ interface LinkSpec {
   toCode: string;
   isFar: boolean;
 }
+
+const KEY_PREFIX: Record<ArrowKind, string> = {
+  prerequisite: 'p',
+  previous: 'v',
+  corequisite: 'c',
+};
 
 interface OwnedSegment extends Segment {
   owner: string;
@@ -25,7 +31,7 @@ function makeSpec(layout: RoutingLayout, rects: CellRects, kind: ArrowKind, from
   }
   const columnSpan = Math.abs(findColumnIndex(layout, fromRect) - findColumnIndex(layout, toRect));
   const isFar = columnSpan > FAR_COLUMN_SPAN;
-  const prefix = kind === 'prerequisite' ? 'p' : 'c';
+  const prefix = KEY_PREFIX[kind];
   return { key: `${prefix}-${fromCode}-${toCode}`, kind, fromCode, toCode, isFar };
 }
 
@@ -35,6 +41,12 @@ function collectSpecs(relations: CourseRelations, rects: CellRects, layout: Rout
     const relation = relations[code];
     relation.prerequisites.forEach((fromCode) => {
       const spec = makeSpec(layout, rects, 'prerequisite', fromCode, code);
+      if (spec) {
+        specs.push(spec);
+      }
+    });
+    relation.previousCourses.forEach((fromCode) => {
+      const spec = makeSpec(layout, rects, 'previous', fromCode, code);
       if (spec) {
         specs.push(spec);
       }
@@ -76,7 +88,7 @@ export function buildLinkRoutes(relations: CourseRelations, rects: CellRects): L
   [...nearSpecs, ...farSpecs].forEach((spec) => {
     const foreign = used.filter((segment) => segment.owner !== spec.fromCode);
     const entryOffset = entryOffsets[`${spec.fromCode}-${spec.toCode}`] ?? 0;
-    const { geometry, segments } = computeLinkGeometry(rects[spec.fromCode], rects[spec.toCode], layout, foreign, entryOffset);
+    const { geometry, segments } = routeWithClearEntry(rects[spec.fromCode], rects[spec.toCode], layout, foreign, entryOffset);
     segments.forEach((segment) => used.push({ ...segment, owner: spec.fromCode }));
     const isLongCorequisite = spec.kind === 'corequisite' && !geometry.isStraight;
     const isFar = spec.isFar || isLongCorequisite;

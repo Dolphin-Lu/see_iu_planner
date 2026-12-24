@@ -1,9 +1,11 @@
 'use client';
 
+import { AccountMenu } from '~/frontend/layouts/MainLayout/components/AccountMenu';
+import type { AccountMenuProps } from '~/frontend/layouts/MainLayout/components/AccountMenu';
+
 export interface HeaderProps {
-  authLabel: string;
+  account: AccountMenuProps;
   onCloudSave: () => void;
-  onOpenAuth: () => void;
 }
 
 interface HeaderViewProps extends HeaderProps {
@@ -12,7 +14,7 @@ interface HeaderViewProps extends HeaderProps {
 
 export function Header(props: HeaderViewProps) {
   const hiddenClass = props.isHidden ? 'hidden ' : '';
-  const headerClassName = `${hiddenClass}bg-primary text-on-primary shadow-pop sticky top-0 z-30`;
+  const headerClassName = `${hiddenClass}bg-primary text-on-primary sticky top-0 z-30`;
 
   return (
     <header className={headerClassName}>
@@ -31,7 +33,6 @@ export function Header(props: HeaderViewProps) {
                   <span className="sm:hidden">SEE-IU Planner</span>
                   <span className="hidden sm:inline">SEE-IU Curriculum Planner</span>
                 </span>
-                <span className="hidden sm:inline-block text-xs font-semibold px-2 py-0.5 rounded-full bg-on-primary/10 border border-on-primary/20 text-on-primary-muted shrink-0">Handbook 2024</span>
               </h1>
               <p className="hidden md:block text-xs text-on-primary-muted">Khoa Kỹ thuật Điện - Điện tử | ĐH Quốc tế – ĐHQG TP.HCM</p>
             </div>
@@ -50,13 +51,7 @@ export function Header(props: HeaderViewProps) {
               </svg>
               <span className="hidden sm:inline">Lưu Cloud</span>
             </button>
-            <button
-              id="authOpenBtn"
-              onClick={props.onOpenAuth}
-              className="py-2 px-3 text-xs font-semibold rounded-button bg-transparent hover:bg-on-primary/10 border border-on-primary/30 text-on-primary transition truncate max-w-32 sm:max-w-none"
-            >
-              {props.authLabel}
-            </button>
+            <AccountMenu {...props.account} />
           </div>
         </div>
       </div>

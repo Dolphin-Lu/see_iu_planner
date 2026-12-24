@@ -9,7 +9,7 @@ export function getArrowStrokeClass(item: ArrowItem): string {
   if (item.emphasis === 'faint') {
     return 'diagram-arrow opacity-(--diagram-unlock-opacity) stroke-diagram-line';
   }
-  if (item.emphasis === 'highlight' && item.kind === 'prerequisite') {
+  if (item.emphasis === 'highlight' && item.kind !== 'corequisite') {
     return 'diagram-arrow stroke-info';
   }
   if (item.emphasis === 'highlight') {
